@@ -11,6 +11,7 @@ import { TutorialProgress } from './game/tutorial';
 import { correctionSql, TUTORIAL_STEPS } from './content/tutorial';
 import type { BankMode } from './game/types';
 import { SqlClient } from './sql/client';
+import { sqlWords } from './sql/tokens';
 import { renderView, type ViewModel, type Screen } from './ui/view';
 
 const root = document.querySelector<HTMLDivElement>('#app')!;
@@ -165,8 +166,12 @@ async function execute(): Promise<void> {
     vm.error = error instanceof Error ? error.message : 'Falha inesperada ao consultar o banco.';
     entry.detail = vm.error;
   } finally {
-    vm.history.unshift(entry);
-    vm.history = vm.history.slice(0, 20);
+    const words = sqlWords(command);
+    const relevantInspectionQuery = entry.success && (words[0] === 'SELECT' || words[0] === 'WITH');
+    if (!isInspection(vm.mode) || relevantInspectionQuery) {
+      vm.history.unshift(entry);
+      vm.history = vm.history.slice(0, 20);
+    }
     vm.busy = false;
     render();
     if (vm.screen === 'posto' && !dialog.open) document.querySelector<HTMLTextAreaElement>('#sql-editor')?.focus();

@@ -27,3 +27,8 @@ export function hasSqlFeature(words: string[], feature: string): boolean {
   const parts = feature.split(' ');
   return words.some((_, i) => parts.every((word, j) => words[i + j] === word));
 }
+
+export function isReadOnlyQuery(sql: string): boolean {
+  const words = sqlWords(sql);
+  return ['SELECT', 'WITH'].includes(words[0]) && !words.some(word => ['INSERT', 'UPDATE', 'DELETE', 'REPLACE'].includes(word));
+}

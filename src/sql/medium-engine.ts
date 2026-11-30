@@ -9,6 +9,8 @@ import { collectStatement, equivalentResult } from './results';
 import { draftsFor, publishVerdicts, verdictWorkspace } from './medium-guard';
 import { hasSqlFeature, sqlWords } from './tokens';
 
+const QUERY_FEATURES = ['SELECT', 'WHERE', 'AS', 'AND', 'OR', 'NOT', 'ORDER BY', 'LIMIT'] as const;
+
 export class MediumEngine {
   private snapshot: Uint8Array;
   private state: MediumState;
@@ -53,6 +55,11 @@ export class MediumEngine {
           const table = collectStatement(statement, budget);
           if (table) {
             tables.push(table);
+            // O domínio registra cada recurso usado em uma leitura válida,
+            // mesmo quando a consulta não conclui a investigação da etapa.
+            for (const feature of QUERY_FEATURES) {
+              if (hasSqlFeature(words, feature) && !state.learned.includes(feature)) state.learned.push(feature);
+            }
             if (!state.investigated) {
               const expected = (reader.exec(task.sql)[0]?.values ?? []) as Cell[][];
               if (equivalentResult(table, expected) && task.required.every(feature => hasSqlFeature(words, feature))) {

@@ -5,7 +5,7 @@ import initSqlJs, { type SqlJsStatic } from 'sql.js';
 import { SqlEngine } from '../src/sql/engine';
 import { INVESTIGATIONS, draftExample } from '../src/content/medium';
 import { canConfirmMedium, mediumTotals } from '../src/game/medium';
-import { sqlWords, hasSqlFeature } from '../src/sql/tokens';
+import { sqlWords, hasSqlFeature, isReadOnlyQuery } from '../src/sql/tokens';
 let SQL: SqlJsStatic;
 before(async () => { SQL = await initSqlJs({ locateFile: () => fileURLToPath(import.meta.resolve('sql.js/dist/sql-wasm.wasm')) }); });
 const make = () => new SqlEngine(SQL, undefined, 'medio');
@@ -77,6 +77,22 @@ test('comentários, strings e identificadores não substituem recursos SQL', () 
   assert.equal(hasSqlFeature(sqlWords("SELECT 'ORDER BY' AS x -- LIMIT\nFROM viajantes"), 'ORDER BY'), false);
   assert.equal(hasSqlFeature(sqlWords('SELECT "AND", [OR], `NOT` FROM viajantes'), 'AND'), false);
   assert.equal(hasSqlFeature(sqlWords('SELECT * FROM viajantes ORDER /*ok*/ BY id LIMIT 1'), 'ORDER BY'), true);
+});
+
+test('acumula AND, OR e NOT usados em consultas SELECT bem-sucedidas separadas', () => {
+  const e = make();
+  e.execute("SELECT id FROM viajantes WHERE id=1 AND nome='Ayla Venn'");
+  e.execute("SELECT id FROM viajantes WHERE id=1 OR id=2");
+  e.execute("SELECT id FROM viajantes WHERE NOT (id=2)");
+  assert.ok(['AND', 'OR', 'NOT'].every(feature => e.exportMediumState()!.learned.includes(feature)));
+  assert.equal(e.exportMediumState()!.investigated, false);
+});
+
+test('histórico do nível médio só considera scripts de leitura', () => {
+  assert.equal(isReadOnlyQuery('-- consulta\nSELECT nome FROM viajantes'), true);
+  assert.equal(isReadOnlyQuery('WITH x AS (SELECT 1) SELECT * FROM x'), true);
+  assert.equal(isReadOnlyQuery('SELECT nome FROM viajantes; INSERT INTO vereditos VALUES (1,1,1,\'regular\')'), false);
+  assert.equal(isReadOnlyQuery("SELECT 'UPDATE' AS texto"), true);
 });
 
 test('percorre seis atendimentos, avalia evidências e cobre todos os recursos previstos', () => {
