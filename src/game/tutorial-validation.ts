@@ -5,8 +5,34 @@ import type { QueryResult, ResultTable } from '../sql/protocol';
 import type { TutorialValidation } from './tutorial';
 
 const FIELDS = ['id', 'nome', 'especie', 'origem', 'destino', 'historia'] as const;
-function rowsMatch(actual: unknown[][], expected: unknown[][]): boolean {
-  const normalize = (rows: unknown[][]) => rows.map(row => JSON.stringify(row)).sort();
+
+function normalizeText(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?"'’]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizeCell(val: unknown, fieldIndex?: number, fieldName?: string): unknown {
+  if (fieldName === 'historia' || fieldIndex === 5) {
+    return normalizeText(val);
+  }
+  return val;
+}
+
+function rowsMatch(actual: unknown[][], expected: unknown[][], fields?: readonly (typeof FIELDS[number])[]): boolean {
+  const normalize = (rows: unknown[][]) =>
+    rows
+      .map(row =>
+        JSON.stringify(
+          row.map((val, idx) => normalizeCell(val, idx, fields?.[idx]))
+        )
+      )
+      .sort();
   return JSON.stringify(normalize(actual)) === JSON.stringify(normalize(expected));
 }
 function values(fields: readonly (typeof FIELDS[number])[]) {
@@ -17,7 +43,11 @@ function resultMatches(table: ResultTable, fields: readonly (typeof FIELDS[numbe
   // Compara tuplas completas, aceitando projeções reordenadas e aliases.
   const expected = values(fields);
   const permutations = (items: number[]): number[][] => items.length ? items.flatMap((x, i) => permutations(items.filter((_, j) => j !== i)).map(tail => [x, ...tail])) : [[]];
-  return permutations(fields.map((_, i) => i)).some(order => rowsMatch(table.rows.map(row => order.map(i => row[i])), expected));
+  return permutations(fields.map((_, i) => i)).some(order => {
+    const reorderedFields = order.map(i => fields[i]);
+    const reorderedRows = table.rows.map(row => order.map(i => row[i]));
+    return rowsMatch(reorderedRows, expected, reorderedFields);
+  });
 }
 
 export function validateTutorial(db: Database, result: QueryResult, stepId: TutorialStepId): TutorialValidation {

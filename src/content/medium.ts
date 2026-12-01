@@ -27,12 +27,72 @@ export function mediumRules(index: number): string[] {
 }
 export interface Investigation { title: string; explanation: string; required: string[]; sql: string; hints?: readonly string[] }
 export const INVESTIGATIONS: readonly Investigation[] = [
-  { title: 'Localizar e nomear os dados', explanation: 'Use SELECT, WHERE e AS para devolver nome e destino apenas de Lia. AS dá um apelido à coluna.', required: ['SELECT', 'WHERE', 'AS'], sql: 'SELECT nome AS viajante, destino FROM viajantes WHERE id = 1;' },
-  { title: 'Combinar condições do visto', explanation: 'Use AND para exigir o id do viajante e OR para pesquisar os destinos Titã ou Europa. Os parênteses mantêm a prioridade das condições. Retorne destino e validade do visto de Oryn.', required: ['SELECT', 'WHERE', 'AND', 'OR'], sql: "SELECT destino, validade FROM vistos\nWHERE viajante_id = 2 AND (destino = 'Titã' OR destino = 'Europa');" },
-  { title: 'Excluir uma origem', explanation: 'NOT inverte uma condição. Consulte id e nome de Suri, exigindo seu id e excluindo quem tem origem Terra. A partir deste atendimento, a análise biológica também é obrigatória.', required: ['SELECT', 'WHERE', 'NOT'], sql: "SELECT id, nome FROM viajantes WHERE id = 3 AND NOT (origem = 'Terra');" },
-  { title: 'Conferir o documento mais recente', explanation: 'ORDER BY validade DESC põe a maior validade primeiro; LIMIT 1 escolhe só esse registro. Retorne nome_registrado e validade do documento de maior validade de Ivo. Compare-o com a ficha.', required: ['SELECT', 'WHERE', 'ORDER BY', 'LIMIT'], sql: 'SELECT nome_registrado, validade FROM documentos\nWHERE viajante_id = 4 ORDER BY validade DESC LIMIT 1;' },
-  { title: 'Investigar o exame infeccioso', explanation: 'Retorne doenca, resultado e validade dos exames de Nami. A partir deste atendimento, o exame negativo de Febre de Íon é obrigatório. Leia também as datas e as outras evidências antes de decidir.', required: ['SELECT', 'WHERE'], sql: 'SELECT doenca, resultado, validade FROM exames WHERE viajante_id = 5;' },
-  { title: 'Revisar o último visto', explanation: 'Consulte destino e validade do visto mais duradouro de Tess. Use ORDER BY e LIMIT; depois confira documento, biologia e exame para concluir o turno.', required: ['SELECT', 'WHERE', 'ORDER BY', 'LIMIT'], sql: 'SELECT destino, validade FROM vistos WHERE viajante_id = 6 ORDER BY validade DESC LIMIT 1;' },
+  {
+    title: 'Localizar e nomear os dados',
+    explanation: 'Use SELECT, WHERE e AS para devolver nome e destino apenas de Lia. AS dá um apelido à coluna.',
+    required: ['SELECT', 'WHERE', 'AS'],
+    sql: 'SELECT nome AS viajante, destino FROM viajantes WHERE id = 1;',
+    hints: [
+      'Regra: Inspecione o cadastro da viajante Lia (id = 1) para conferir nome e destino solicitado.',
+      'Sintaxe: O comando AS renomeia a coluna na saída (ex: SELECT nome AS viajante). Filtre com WHERE id = 1.',
+      'Estrutura: SELECT nome AS ___, destino FROM viajantes WHERE id = ___;',
+    ],
+  },
+  {
+    title: 'Combinar condições do visto',
+    explanation: 'Use AND para exigir o id do viajante e OR para pesquisar os destinos Titã ou Europa. Os parênteses mantêm a prioridade das condições. Retorne destino e validade do visto de Oryn.',
+    required: ['SELECT', 'WHERE', 'AND', 'OR'],
+    sql: "SELECT destino, validade FROM vistos\nWHERE viajante_id = 2 AND (destino = 'Titã' OR destino = 'Europa');",
+    hints: [
+      'Regra: Verifique os vistos emitidos para Oryn (viajante_id = 2) que atendam aos destinos Titã ou Europa.',
+      'Sintaxe: Use SELECT destino, validade FROM vistos WHERE viajante_id = 2 AND (destino = \'Titã\' OR destino = \'Europa\');',
+      'Estrutura: SELECT destino, validade FROM vistos WHERE viajante_id = ___ AND (destino = \'___\' OR destino = \'___\');',
+    ],
+  },
+  {
+    title: 'Excluir uma origem',
+    explanation: 'NOT inverte uma condição. Consulte id e nome de Suri, exigindo seu id e excluindo quem tem origem Terra. A partir deste atendimento, a análise biológica também é obrigatória.',
+    required: ['SELECT', 'WHERE', 'NOT'],
+    sql: "SELECT id, nome FROM viajantes WHERE id = 3 AND NOT (origem = 'Terra');",
+    hints: [
+      'Regra: Consulte Suri (id = 3) garantindo que a origem não seja Terra utilizando a negação.',
+      'Sintaxe: Use SELECT id, nome FROM viajantes WHERE id = 3 AND NOT (origem = \'Terra\');',
+      'Estrutura: SELECT id, nome FROM viajantes WHERE id = ___ AND NOT (origem = \'___\');',
+    ],
+  },
+  {
+    title: 'Conferir o documento mais recente',
+    explanation: 'ORDER BY validade DESC põe a maior validade primeiro; LIMIT 1 escolhe só esse registro. Retorne nome_registrado e validade do documento de maior validade de Ivo. Compare-o com a ficha.',
+    required: ['SELECT', 'WHERE', 'ORDER BY', 'LIMIT'],
+    sql: 'SELECT nome_registrado, validade FROM documentos\nWHERE viajante_id = 4 ORDER BY validade DESC LIMIT 1;',
+    hints: [
+      'Regra: Encontre o documento com a maior data de validade de Ivo (viajante_id = 4) para verificar se o nome bate com o cadastro.',
+      'Sintaxe: Filtre viajante_id = 4, ordene por validade DESC e restrinja com LIMIT 1.',
+      'Estrutura: SELECT nome_registrado, validade FROM documentos WHERE viajante_id = ___ ORDER BY validade DESC LIMIT ___;',
+    ],
+  },
+  {
+    title: 'Investigar o exame infeccioso',
+    explanation: 'Retorne doenca, resultado e validade dos exames de Nami. A partir deste atendimento, o exame negativo de Febre de Íon é obrigatório. Leia também as datas e as outras evidências antes de decidir.',
+    required: ['SELECT', 'WHERE'],
+    sql: 'SELECT doenca, resultado, validade FROM exames WHERE viajante_id = 5;',
+    hints: [
+      'Regra: Consulte os exames de Nami (viajante_id = 5) para verificar doença, resultado e validade.',
+      'Sintaxe: Use SELECT doenca, resultado, validade FROM exames WHERE viajante_id = 5;',
+      'Estrutura: SELECT doenca, resultado, validade FROM exames WHERE viajante_id = ___;',
+    ],
+  },
+  {
+    title: 'Revisar o último visto',
+    explanation: 'Consulte destino e validade do visto mais duradouro de Tess. Use ORDER BY e LIMIT; depois confira documento, biologia e exame para concluir o turno.',
+    required: ['SELECT', 'WHERE', 'ORDER BY', 'LIMIT'],
+    sql: 'SELECT destino, validade FROM vistos WHERE viajante_id = 6 ORDER BY validade DESC LIMIT 1;',
+    hints: [
+      'Regra: Localize o visto de Tess (viajante_id = 6) de maior validade para conferir se autoriza o destino Io.',
+      'Sintaxe: Filtre viajante_id = 6 em vistos, ordene decrescente por validade (ORDER BY validade DESC) e limite a 1.',
+      'Estrutura: SELECT destino, validade FROM vistos WHERE viajante_id = ___ ORDER BY validade DESC LIMIT ___;',
+    ],
+  },
 ];
 
 export type PracticeStage = 'insert' | 'update' | 'delete' | 'final-insert' | 'ready';

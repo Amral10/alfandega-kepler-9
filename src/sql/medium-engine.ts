@@ -9,6 +9,8 @@ import { collectStatement, equivalentResult } from './results';
 import { draftsFor, publishVerdicts, verdictWorkspace } from './medium-guard';
 import { hasSqlFeature, sqlWords } from './tokens';
 
+const QUERY_FEATURES = ['SELECT', 'WHERE', 'AS', 'AND', 'OR', 'NOT', 'ORDER BY', 'LIMIT'] as const;
+
 export class MediumEngine {
   private snapshot: Uint8Array;
   private state: MediumState;
@@ -53,6 +55,11 @@ export class MediumEngine {
           const table = collectStatement(statement, budget);
           if (table) {
             tables.push(table);
+            // O domínio registra cada recurso usado em uma leitura válida,
+            // mesmo quando a consulta não conclui a investigação da etapa.
+            for (const feature of QUERY_FEATURES) {
+              if (hasSqlFeature(words, feature) && !state.learned.includes(feature)) state.learned.push(feature);
+            }
             if (!state.investigated) {
               const expected = (reader.exec(task.sql)[0]?.values ?? []) as Cell[][];
               if (equivalentResult(table, expected) && task.required.every(feature => hasSqlFeature(words, feature))) {
@@ -94,10 +101,16 @@ export class MediumEngine {
       } else if (stage === 'delete' && writes.has('DELETE') && beforeDrafts.length > 0 && !state.drafts.length) {
         state.practice = 'final-insert'; state.learned = [...new Set([...state.learned, 'DELETE'])];
       }
-      state.feedback = !state.investigated
-        ? `Investigue os dados pedidos usando ${task.required.join(', ')} na mesma consulta. Resultados incompletos, comentários e palavras dentro de textos não cumprem o objetivo.`
-        : canConfirmMedium(state) ? 'Investigação e rascunho prontos. Confira decisão e motivo antes de confirmar.'
-        : `Investigação concluída. ${state.drafts.length > 1 ? 'Há rascunhos duplicados: mantenha apenas um. ' : ''}Conclua a prática de vereditos indicada acima.`;
+      if (writes.has('UPDATE') && oneDraft) state.learned = [...new Set([...state.learned, 'UPDATE'])];
+      if (writes.has('DELETE')) state.learned = [...new Set([...state.learned, 'DELETE'])];
+
+      state.feedback = canConfirmMedium(state)
+        ? (state.investigated
+          ? 'Investigação e rascunho prontos. Você cumpriu o objetivo pedagógico! Confira antes de confirmar.'
+          : 'Veredito pronto. Você pode confirmar agora ou concluir a consulta investigativa para bônus de aprendizado.')
+        : (state.drafts.length === 0
+          ? 'Insira um rascunho de veredito em vereditos para poder confirmar.'
+          : 'Há rascunhos duplicados: mantenha exatamente um rascunho deste viajante antes de confirmar.');
       const next=reader.export();checkDatabaseSize(next);
       this.snapshot = next;
       this.state = state;
@@ -111,7 +124,7 @@ export class MediumEngine {
     if (!Number.isFinite(deadline) || now >= deadline) throw new Error('O tempo do turno terminou. Não é possível confirmar.');
     const current = inspectionContent(this.level).travelers[this.state.index];
     if (!current || current.id !== travelerId) throw new Error('Esse viajante não está em atendimento.');
-    if (!canConfirmMedium(this.state)) throw new Error('Conclua a investigação e a prática e mantenha exatamente um rascunho antes de confirmar.');
+    if (!canConfirmMedium(this.state)) throw new Error('Conclua e mantenha exatamente um rascunho de veredito antes de confirmar.');
     const db = new this.SQL.Database(this.snapshot);
     try {
       db.run('PRAGMA foreign_keys = ON');

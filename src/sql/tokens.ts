@@ -23,7 +23,12 @@ export function sqlWords(sql: string): string[] {
 export function hasSqlFeature(words: string[], feature: string): boolean {
   if (feature === 'INNER JOIN') return words.some((w,i) => w === 'JOIN' && !['LEFT','RIGHT','FULL','CROSS','OUTER'].includes(words[i-1]));
   if (feature === 'LEFT JOIN') return words.some((w,i) => w === 'LEFT' && (words[i+1] === 'JOIN' || (words[i+1] === 'OUTER' && words[i+2] === 'JOIN')));
-  if (feature === 'COUNT') return words.some((word, i) => word === 'COUNT' && words[i + 1] === '(');
+  if (['COUNT', 'SUM', 'AVG', 'MIN', 'MAX'].includes(feature)) return words.some((word, i) => word === feature && words[i + 1] === '(');
   const parts = feature.split(' ');
   return words.some((_, i) => parts.every((word, j) => words[i + j] === word));
+}
+
+export function isReadOnlyQuery(sql: string): boolean {
+  const words = sqlWords(sql);
+  return ['SELECT', 'WITH'].includes(words[0]) && !words.some(word => ['INSERT', 'UPDATE', 'DELETE', 'REPLACE'].includes(word));
 }

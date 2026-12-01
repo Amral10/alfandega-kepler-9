@@ -69,7 +69,7 @@ O glossário e o mapa de tabelas apresentam os campos futuros. Neste nível só 
 
 ## Como jogar o nível médio
 
-A atualização oficial substitui o banco do tutorial por oito tabelas preenchidas ao entrar no turno. A conclusão do fácil é preservada em memória. A fila tem seis viajantes e quinze minutos iniciais.
+A atualização oficial substitui o banco do tutorial por oito tabelas preenchidas ao entrar no turno. A conclusão do fácil é preservada em memória. A fila do médio tem seis viajantes e quinze minutos iniciais.
 
 1. Leia a ficha e as regras do atendimento, com referência fixa em **15/06/2186**. Identidade e visto são obrigatórios desde o início; análise biológica passa a ser exigida no terceiro viajante e exame de Febre de Íon no quinto.
 2. Execute a investigação proposta. Ela exige um resultado correto e os recursos SQL indicados, sem comparar a consulta com uma string literal. Comentários e textos entre aspas não contam como comandos.
@@ -152,11 +152,11 @@ tests/                 testes automatizados e loader TypeScript
 
 ## Salvamento e resultados
 
-O salvamento automático usa `localStorage`, chave `kepler9.progress`, formato 1 e conteúdo 1.0. Guarda a campanha e um checkpoint do turno atual em um único registro, incluindo banco SQLite, modo, fila, rascunhos, recibos, objetivos, dicas, editor e início do relógio. Dados ausentes iniciam uma campanha nova; dados incompatíveis ou corrompidos mostram aviso e opção de reinício. Uma falha de armazenamento preserva o último registro válido e avisa que a partida atual pode não ser retomada. Veja os detalhes em [arquitetura](docs/arquitetura.md).
+O salvamento automático usa `localStorage`, chave `kepler9.progress`, formato 1 e conteúdo 1.1. Guarda a campanha e um checkpoint do turno atual em um único registro, incluindo banco SQLite, modo, fila, rascunhos, recibos, objetivos, dicas, editor e início do relógio. Dados ausentes iniciam uma campanha nova; dados incompatíveis ou corrompidos mostram aviso e opção de reinício. Uma falha de armazenamento preserva o último registro válido e avisa que a partida atual pode não ser retomada. Veja os detalhes em [arquitetura](docs/arquitetura.md).
 
 O relógio continua transcorrendo com a página fechada. Recarregar não repõe o tempo; um turno expirado é restaurado encerrado. A execução em andamento não é salva: conserva-se a última execução concluída. Sair do posto pela navegação encerra o turno. Reiniciar um nível abre sua apresentação e substitui seu banco ao começar; o histórico de conclusão dos outros níveis permanece. Reiniciar a campanha pede confirmação e remove o progresso local.
 
-A campanha exibe o resultado da última tentativa de cada nível. Conclusões anteriores permanecem marcadas ao praticar novamente. No fácil são avaliadas cinco tarefas; médio e avançado somam até 180 pontos, separando decisão, motivo, objetivos SQL e viajantes pendentes.
+A campanha exibe o resultado da última tentativa de cada nível. Conclusões anteriores permanecem marcadas ao praticar novamente. No fácil são avaliadas cinco tarefas; médio tem seis viajantes (90 pontos) e avançado quatro (60 pontos), somando até 150 pontos na campanha de fiscalização. Decisão, motivo, objetivos SQL e viajantes pendentes são avaliados separadamente.
 
 ## Cenários e distribuição
 
@@ -187,8 +187,8 @@ Os cinco prompts foram executados. Os relatórios de validação registram o alc
 
 ## Nível avançado
 
-A fila avançada tem seis novos viajantes e vinte minutos iniciais. Todos precisam de documento, visto, biologia e exames válidos para as doenças listadas nas restrições do destino. O histórico admite no máximo dois destinos distintos. O novo motivo `historico` vem depois de `exame` na ordem de prioridade.
+A fila avançada tem quatro viajantes e vinte minutos iniciais. São quatro investigações, até 60 pontos (15 por veredito completo); a campanha de fiscalização soma até 150 pontos. Todos precisam de documento, visto, biologia e exames válidos para as doenças listadas nas restrições do destino. O histórico admite no máximo dois destinos distintos. O novo motivo `historico` vem depois de `exame` na ordem de prioridade.
 
-As investigações exigem INNER JOIN, LEFT JOIN, DISTINCT, GROUP BY, COUNT e HAVING, com exemplos e três dicas graduais. Consultas equivalentes são aceitas; comentários, textos e aliases não simulam recursos SQL. COUNT precisa ser uma chamada de função. Os casos incluem vistos antigos, exame ausente, documento divergente e multiplicação de linhas em relações de um para muitos. COUNT(DISTINCT ...) mantém as contagens corretas.
+As investigações exigem INNER JOIN, GROUP BY, COUNT, SUM, AVG, MIN, MAX e HAVING, com exemplos e três dicas graduais. Consultas equivalentes são aceitas; comentários, textos e aliases não simulam recursos SQL. As funções agregadas precisam ser chamadas como funções. Os casos incluem vistos antigos, doenças sem laudo válido, documento divergente e comparação de resultados biológicos.
 
 A escrita isolada, confirmação e pontuação de 15 pontos por viajante são compartilhadas com o médio. A prática de quatro escritas não se repete: insira um rascunho e revise por UPDATE/DELETE se necessário. Veja [a validação da Parte 4](docs/validacao-parte-04.md). O salvamento persistente inclui o banco e a fila deste nível.

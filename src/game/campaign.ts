@@ -3,6 +3,7 @@ import type { Session } from './session';
 import type { TutorialProgress } from './tutorial';
 import { mediumTotals, type MediumState } from './medium';
 import { TUTORIAL_STEPS } from '../content/tutorial';
+import { inspectionContent } from '../content/inspection';
 export interface LevelResult {
   completed: boolean; points: number; correct: number; errors: number; pending: number;
   objectives: string[]; endedAt: number; reason: 'manual'|'tempo'|'concluido';
@@ -18,5 +19,5 @@ export function recordLevel(campaign: CampaignProgress,mode: BankMode,session: S
 }
 export function campaignTotals(campaign: CampaignProgress) {
   const inspections=['medio','avancado'] as const;
-  return {points:inspections.reduce((n,l)=>n+(campaign.results[l]?.points??0),0),correct:inspections.reduce((n,l)=>n+(campaign.results[l]?.correct??0),0),errors:inspections.reduce((n,l)=>n+(campaign.results[l]?.errors??0),0),pending:inspections.reduce((n,l)=>n+(campaign.results[l]?.pending??6),0),complete:['facil','medio','avancado'].every(l=>campaign.completed.includes(l as LevelId))};
+  return {points:inspections.reduce((n,l)=>n+(campaign.results[l]?.points??0),0),correct:inspections.reduce((n,l)=>n+(campaign.results[l]?.correct??0),0),errors:inspections.reduce((n,l)=>n+(campaign.results[l]?.errors??0),0),pending:inspections.reduce((n,l)=>n+(campaign.results[l]?.pending??inspectionContent(l).travelers.length),0),maxPoints:inspections.reduce((n,l)=>n+inspectionContent(l).travelers.length*15,0),complete:['facil','medio','avancado'].every(l=>campaign.completed.includes(l as LevelId))};
 }

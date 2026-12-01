@@ -554,6 +554,20 @@ button:hover:not(:disabled) {
   align-items:start}
 .workspace .panel {
   padding:19px}
+.editor-history-row {
+  display:grid;
+  grid-template-columns:minmax(0, 2fr) minmax(190px, 1fr);
+  gap:14px;
+  align-items:start}
+.editor-history-row .history-panel {
+  max-height:530px;
+  overflow:auto}
+.editor-history-row .history-list {
+  max-height:450px;
+  overflow:auto}
+.editor-history-row .history-list pre {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere}
 .traveler-column,.terminal-column,.reference-column {
   display:flex;
   flex-direction:column;
@@ -1041,6 +1055,12 @@ dialog pre {
 }
 
 @media(max-width:760px) {
+  .editor-history-row {
+  grid-template-columns:1fr}
+  .editor-history-row .history-panel {
+  max-height:300px}
+  .editor-history-row .history-list {
+  max-height:220px}
   .topbar {
   height:78px;
   padding:0 5%}
