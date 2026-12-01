@@ -252,6 +252,13 @@ root.addEventListener('click', event => {
     case 'easy': prepare('facil'); break;
     case 'medium': prepare('medio'); break;
     case 'advanced': prepare('avancado'); break;
+    case 'focus-editor':
+      if (vm.deskTab !== 'terminal') {
+        vm.deskTab = 'terminal';
+        render();
+      }
+      root.querySelector<HTMLTextAreaElement>('#sql-editor')?.focus();
+      break;
     case 'desk-tab': {
       const tab = target.dataset.tab;
       if (tab === 'terminal' || tab === 'schema' || tab === 'history' || (tab === 'rules' && isInspection(vm.mode))) {

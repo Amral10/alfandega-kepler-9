@@ -52,7 +52,7 @@ Use **Ctrl + Enter** ou **⌘ + Enter** no editor para executar. Na demonstraç�
 4. Consulte os seis campos dos três registros.
 5. Consulte `id` e `nome` e conheça as relações com documentos, vistos e exames no glossário.
 
-Cada tarefa descreve o objetivo e os critérios de conferência. Execute o SQL e, quando a conferência liberar, escolha **Próxima tarefa**. A última libera **Concluir nível fácil**. Executar o mesmo comando repetidamente não soma tarefas.
+O cartão de cada etapa mostra o objetivo, a ação e o resultado esperado. Use **Ir ao editor SQL**, escreva seu comando e selecione **Executar SQL**. Quando a conferência liberar, escolha **Próxima tarefa**. A última libera **Concluir nível fácil**. Executar o mesmo comando repetidamente não soma tarefas.
 
 O terminal informa se a execução atendeu ao objetivo. O banco permanece disponível para você revisar seus próprios comandos.
 

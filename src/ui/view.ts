@@ -58,7 +58,7 @@ function home(vm: ViewModel): string {
         <button class="text-button" data-action="help">Manual</button>
       </nav>
     </section>
-    <div class="title-cabin" aria-hidden="true"></div>
+    <div class="title-cabin" aria-hidden="true"><img src="${art('cabine')}" alt="" width="1254" height="1254"></div>
   </main>`;
 }
 
@@ -169,7 +169,7 @@ function desk(vm: ViewModel): string {
   const tabs: [DeskTab, string][] = [['terminal', 'Terminal SQL'], ['schema', training ? 'Glossário' : 'Esquema']];
   if (inspection) tabs.push(['rules', 'Regras']);
   tabs.push(['history', 'Histórico']);
-  return `<main id="conteudo" tabindex="-1" class="desk">
+  return `<main id="conteudo" tabindex="-1" class="desk${training ? ' training-desk' : ''}">
     <header class="desk-heading">
       <h1>${title}</h1>
       ${progress ? `<p class="shift-progress">${progress}</p>` : ''}

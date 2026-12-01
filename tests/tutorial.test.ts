@@ -145,6 +145,10 @@ test('interface libera fácil, inclui glossário e libera médio e avançado', (
   assert.match(levels, /data-action="advanced"/);
   vm.screen = 'posto';
   const terminal = renderView(vm);
+  assert.match(terminal, /Objetivo da etapa/);
+  assert.match(terminal, /O que fazer.*Escreva uma consulta ao catálogo sqlite_schema/);
+  assert.match(terminal, /Resultado esperado.*0 linhas/);
+  assert.match(terminal, /data-action="focus-editor"/);
   assert.match(terminal, /data-action="advance" disabled/);
   assert.doesNotMatch(terminal, /Pedir dica|tutorial-example|SELECT name FROM sqlite_schema/);
   vm.deskTab = 'schema';

@@ -101,9 +101,16 @@ details > p, details > ul { margin-top: .55rem; }
 .title-menu h1 strong { color: var(--amber); font-weight: inherit; }
 .play { inline-size: min(100%, 19rem); padding: .6em 1em; font-size: clamp(1.45rem, 3.2vw, 2.75rem); }
 .title-cabin {
-  min-height: 100%;
-  background: var(--screen) url('/arte/cabine.webp') 55% center / cover no-repeat;
+  position: relative;
+  background: var(--ink);
   border-left: .35rem solid var(--frame);
+}
+.title-cabin img, .booth img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .scene-page {
   min-height: 100svh;
@@ -218,17 +225,16 @@ details > p, details > ul { margin-top: .55rem; }
 .queue ol { padding-inline-start: 1.4rem; margin-top: .35rem; }
 .queue [aria-current] { color: var(--mint); font-weight: 750; }
 .booth {
-  display: grid;
-  place-items: end center;
+  position: relative;
   height: clamp(10rem, 29vh, 20rem);
   overflow: hidden;
-  background: var(--space) url('/arte/orbita.webp') center / cover;
+  background: #101b37 url('/arte/orbita.webp') center bottom / contain no-repeat;
   border: .55rem solid var(--frame);
   border-bottom-color: var(--cream);
   border-radius: 2rem 2rem .45rem .45rem;
   box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 3px var(--ink);
 }
-.booth img { height: 95%; width: auto; object-fit: contain; object-position: center bottom; align-self: end; }
+.booth img { padding: .35rem; object-position: center bottom; }
 .passport, .mission, .report, #ajuda, #reiniciar-campanha {
   --focus: #563788;
   --muted: var(--paper-muted);
@@ -367,14 +373,15 @@ dialog::backdrop { background: #10162dd9; }
   .home { grid-template-columns: 1fr; grid-template-rows: auto minmax(20rem, 1fr); }
   .title-menu { padding-block: 2.2rem 1.3rem; }
   .title-menu h1 { font-size: clamp(3.1rem, 13vw, 6rem); }
-  .title-cabin { border-left: 0; border-top: 4px solid var(--frame); background-position: center 58%; }
+  .title-cabin { border-left: 0; border-top: 4px solid var(--frame); }
   .scene-page { background-attachment: scroll; }
   .level-card img { padding: 10%; }
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .traveler-column { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
   .mission { grid-column: 1 / -1; grid-row: 2; }
-  .booth { height: auto; min-height: 10rem; }
-  .booth img { width: 100%; height: auto; max-height: 13rem; }
+  .booth { height: clamp(10rem, 24vh, 13rem); }
+  .training-desk .traveler-column { grid-template-columns: minmax(0, 1fr); }
+  .training-desk .mission, .training-desk .passport { grid-column: 1; grid-row: auto; }
   .passport { grid-column: 2; grid-row: 1; }
   .report-scene, .campaign-layout { grid-template-columns: minmax(0, 1fr); }
   .report-portrait, .campaign-robot { display: none; }

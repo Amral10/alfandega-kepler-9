@@ -5,20 +5,26 @@ import { briefing, report, schemaReference } from './scenes';
 import type { ViewModel } from './view';
 
 export function tutorialPresentation(vm: ViewModel): string {
-  return briefing(vm, 'Treinamento', 'Monte o primeiro cadastro de Kepler-9 a partir de um banco vazio.',
-    '<p>Crie uma tabela, registre três viajantes e consulte os dados. As fichas ficam disponíveis durante o turno.</p>');
+  return briefing(vm, 'Treinamento', 'Confirme que o banco está vazio antes de montar o primeiro cadastro de Kepler-9.',
+    '<p>Depois, crie a tabela, cadastre os três viajantes e consulte os dados no Terminal SQL.</p>');
 }
 
 export function tutorialPanel(vm: ViewModel): string {
   const { step, feedback, position } = vm.tutorial;
+  const nextLabel = position === TUTORIAL_STEPS.length - 1 ? 'Concluir nível fácil' : 'Próxima tarefa';
   return `<section class="mission" aria-labelledby="titulo-tarefa">
-    <h2 id="titulo-tarefa">${step.title}</h2>
-    <p>${step.instruction}</p>
-    <details><summary>O que será conferido</summary><p>${step.expected}</p></details>
+    <p class="eyebrow">Objetivo da etapa</p>
+    <h2 id="titulo-tarefa">${escape(step.title)}</h2>
+    <p><strong>O que fazer</strong><br>${escape(step.instruction)}</p>
+    <p><strong>Resultado esperado</strong><br>${escape(step.expected)}</p>
+    <p class="small muted">Escreva seu comando no terminal e selecione <strong>Executar SQL</strong>. A próxima tarefa será liberada quando o objetivo for concluído.</p>
     <div class="feedback ${feedback?.satisfied ? 'success-text' : ''}" role="status">${feedback
-      ? feedback.satisfied ? '✓ Objetivo concluído.' : 'Objetivo ainda pendente. Confira os requisitos da tarefa.'
+      ? feedback.satisfied ? '✓ Objetivo concluído.' : 'Objetivo ainda pendente. Confira o resultado esperado.'
       : ''}</div>
-    <button class="secondary" data-action="advance" ${vm.busy || !feedback?.satisfied ? 'disabled' : ''}>${position === TUTORIAL_STEPS.length - 1 ? 'Concluir nível fácil' : 'Próxima tarefa'} →</button>
+    <div class="actions">
+      <button class="text-button" data-action="focus-editor" ${vm.busy ? 'disabled' : ''}>Ir ao editor SQL</button>
+      <button class="secondary" data-action="advance" ${vm.busy || !feedback?.satisfied ? 'disabled' : ''}>${nextLabel} →</button>
+    </div>
   </section>`;
 }
 

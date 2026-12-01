@@ -8,28 +8,28 @@ export interface TutorialStep {
 }
 export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   {
-    id: 'banco-vazio', title: 'Conferir o sistema vazio', concept: 'Banco, tabelas e consultas',
-    instruction: 'Seu sistema começa sem tabelas. Um banco organiza tabelas; cada tabela reúne registros em linhas e campos em colunas. Consulte o catálogo sqlite_schema, que descreve a estrutura do SQLite. Ele existe mesmo em um banco vazio.',
-    expected: 'Uma consulta ao catálogo com a coluna name, sem nenhuma linha: ainda não existe tabela de usuário.',
+    id: 'banco-vazio', title: 'Confirmar que o banco está vazio', concept: 'Banco, tabelas e consultas',
+    instruction: 'Escreva uma consulta ao catálogo sqlite_schema para listar apenas os nomes das tabelas criadas pelo usuário.',
+    expected: 'Uma coluna chamada name e 0 linhas. O banco da missão começa vazio.',
   },
   {
     id: 'criar-tabela', title: 'Criar o cadastro de viajantes', concept: 'CREATE TABLE, tipos e chave primária',
-    instruction: 'Crie viajantes com seis campos: id, nome, especie, origem, destino e historia. INTEGER guarda números inteiros e TEXT guarda texto. PRIMARY KEY identifica cada viajante sem repetição. NOT NULL torna os cinco campos de texto obrigatórios.',
+    instruction: 'Crie a tabela viajantes com os campos id, nome, especie, origem, destino e historia.',
     expected: 'Uma tabela real chamada viajantes, com id inteiro como única chave primária e os cinco campos de texto obrigatórios.',
   },
   {
     id: 'cadastrar', title: 'Cadastrar os primeiros viajantes', concept: 'INSERT INTO e registros',
-    instruction: 'Cadastre Lia Azevedo, Oryn Tal e Suri Venn com os dados das fichas da missão. INSERT INTO escolhe a tabela e as colunas; VALUES informa os valores na mesma ordem. Textos ficam entre aspas simples. Cada linha é um registro diferente.',
+    instruction: 'Use as fichas da missão para cadastrar Lia Azevedo, Oryn Tal e Suri Venn na tabela viajantes. Use as setas da ficha para alternar entre eles.',
     expected: 'Exatamente três registros, com os seis campos iguais às fichas e ids 1, 2 e 3.',
   },
   {
     id: 'consultar', title: 'Conferir todos os cadastros', concept: 'SELECT e resultados',
-    instruction: 'Consulte os seis campos dos três viajantes. SELECT escolhe colunas, FROM escolhe a tabela e * significa todas as colunas. Agora confira o que o banco devolve: criar dados não substitui consultá-los.',
+    instruction: 'Consulte os seis campos dos três viajantes cadastrados.',
     expected: 'Um único resultado completo com os seis campos e as três fichas. A ordem das colunas e das linhas pode variar.',
   },
   {
     id: 'relacionar', title: 'Preparar as próximas verificações', concept: 'Identificadores e relações',
-    instruction: 'Consulte apenas id e nome dos três viajantes. Em documentos, vistos, analises_biologicas, exames e viagens, viajante_id apontará para viajantes.id: essa é uma chave estrangeira. Um viajante poderá ter vários exames ou vistos. Conheça esses campos no glossário; as tabelas complementares serão adicionadas no próximo nível.',
+    instruction: 'Consulte apenas id e nome dos três viajantes. Nos próximos turnos, o campo viajante_id vinculará cada documento, visto ou exame ao viajante correspondente.',
     expected: 'Um resultado completo com duas colunas: id e nome, para os três viajantes. Não crie as tabelas futuras nesta tarefa.',
   },
 ];
