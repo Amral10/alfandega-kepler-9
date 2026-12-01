@@ -19,7 +19,7 @@ class MemoryStorage implements StoragePort {
 }
 function data(mode:BankMode='facil'):SaveData {
  const e=new SqlEngine(SQL,undefined,mode);const s=new Session(mode==='demo'?600:LEVELS.find(l=>l.id===mode)!.durationSeconds);s.start(1000);
- return {savedAt:1100,campaign:newCampaign(),game:{mode,screen:'posto',session:s.serialize(),tutorial:new TutorialProgress().serialize(),checkpoint:{mode,bytes:encodeBytes(e.export()),medium:e.exportMediumState()},sql:'SELECT 1',selectedTraveler:0,inspectionHints:0,history:[],attempts:0,successes:0}};
+ return {savedAt:1100,campaign:newCampaign(),game:{mode,screen:'posto',session:s.serialize(),tutorial:new TutorialProgress().serialize(),checkpoint:{mode,bytes:encodeBytes(e.export()),medium:e.exportMediumState()},sql:'SELECT 1',selectedTraveler:0,history:[],attempts:0,successes:0}};
 }
 function mutate(storage:MemoryStorage,fn:(value:any)=>void) {
  const envelope=JSON.parse(storage.getItem(SAVE_KEY)!);const body=JSON.parse(envelope.body);fn(body);envelope.body=JSON.stringify(body);envelope.checksum=checksum(envelope.body);storage.setItem(SAVE_KEY,JSON.stringify(envelope));
@@ -43,11 +43,20 @@ test('restaurar não reinicia relógio e bloqueia turno expirado',()=>{
  const before=new TutorialProgress();before.accept({stepId:'banco-vazio',satisfied:true,message:'ok'},s);
  assert.equal(before.advance(s,901000),false);
 });
-test('prefixo de tarefas, dicas e feedback são restaurados sem duplicação',()=>{
+test('prefixo de tarefas e feedback são restaurados sem duplicação',()=>{
  const p=new TutorialProgress();const s=new Session(1200);s.start(0);
- p.accept({stepId:'banco-vazio',satisfied:true,message:'ok'},s);p.advance(s,1000);p.revealHint();
- const restored=TutorialProgress.restore(p.serialize());assert.equal(restored.position,1);assert.equal(restored.hintsRevealed,1);assert.equal(restored.advance(s,2000),false);
+ p.accept({stepId:'banco-vazio',satisfied:true,message:'ok'},s);p.advance(s,1000);
+ const restored=TutorialProgress.restore(p.serialize());assert.equal(restored.position,1);assert.equal(restored.advance(s,2000),false);
  assert.throws(()=>TutorialProgress.restore({...p.serialize(),completed:['consultar']}));
+});
+test('salvamentos anteriores com campos de dicas podem ser retomados',()=>{
+ const storage=new MemoryStorage();
+ writeProgress(storage,data());
+ mutate(storage,saved=>{saved.game.inspectionHints=2;saved.game.tutorial.hintsRevealed=3;});
+ const loaded=readProgress(storage,1200);
+ assert.equal(loaded.kind,'ok');
+ if(loaded.kind!=='ok'||!loaded.data.game)throw new Error('load');
+ assert.deepEqual(TutorialProgress.restore(loaded.data.game.tutorial).serialize(),new TutorialProgress().serialize());
 });
 test('recusa versões, checksum, formato, prazo e mistura de modos inválidos',()=>{
  const cases=[

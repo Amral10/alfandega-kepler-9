@@ -67,14 +67,14 @@ export function validateTutorial(db: Database, result: QueryResult, stepId: Tuto
     const type = String(column[2]).toUpperCase();
     return field === 'id' ? type.includes('INT') && Number(column[5]) === 1 : /CHAR|CLOB|TEXT/.test(type) && !type.includes('INT') && Number(column[3]) === 1;
   });
-  if (!correctSchema) return reply(false, 'Confira a estrutura: id inteiro como única chave primária e nome, especie, origem, destino e historia como texto obrigatório (NOT NULL). Use o SQL de correção se precisar reconstruir.');
+  if (!correctSchema) return reply(false, 'Confira a estrutura: id inteiro como única chave primária e nome, especie, origem, destino e historia como texto obrigatório (NOT NULL).');
   if (stepId === 'criar-tabela') return reply(true, 'Estrutura conferida no SQLite: os seis campos e a chave primária estão corretos.');
   const actual = db.exec('SELECT id, nome, especie, origem, destino, historia FROM viajantes')[0]?.values ?? [];
-  if (!rowsMatch(actual, values(FIELDS))) return reply(false, 'O cadastro precisa conter exatamente as três fichas da missão, incluindo histórias e ids. Compare os dados ou carregue o SQL de correção.');
+  if (!rowsMatch(actual, values(FIELDS))) return reply(false, 'O cadastro precisa conter exatamente as três fichas da missão, incluindo histórias e ids. Compare os dados.');
   if (stepId === 'cadastrar') return reply(true, 'Os três viajantes foram cadastrados com todos os campos corretos.');
   const fields = stepId === 'consultar' ? FIELDS : ['id', 'nome'] as const;
   if (!result.tables.some(table => resultMatches(table, fields))) return reply(false, stepId === 'consultar'
-    ? 'Os cadastros estão corretos, mas falta um resultado com os seis campos dos três viajantes. Execute SELECT * FROM viajantes;.'
+    ? 'Os cadastros estão corretos, mas falta um resultado com os seis campos dos três viajantes.'
     : 'Retorne somente id e nome dos três viajantes em um resultado. Esses ids ligarão os futuros documentos e exames ao cadastro.');
   return reply(true, stepId === 'consultar' ? 'Consulta conferida: os seis campos dos três viajantes apareceram no resultado.' : 'Identificadores conferidos. Você está pronto para entender os vínculos entre cadastros, documentos e exames.');
 }

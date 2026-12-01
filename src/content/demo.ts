@@ -11,9 +11,3 @@ export const demo: Scenario = {
     { id: 3, nome: 'Suri Venn', especie: 'Aureliana', origem: 'Aurora', destino: 'Europa', historia: 'Cartógrafa em sua primeira viagem ao sistema. Busca os registros de uma antiga expedição científica.' },
   ],
 };
-
-export const EXAMPLES = [
-  { title: 'Todos os viajantes', sql: 'SELECT id, nome, especie, origem, destino\nFROM viajantes;' },
-  { title: 'Quem vai para Europa?', sql: "SELECT nome, origem\nFROM viajantes\nWHERE destino = 'Europa'\nORDER BY nome;" },
-  { title: 'Consultar os vistos', sql: 'SELECT viajante_id, destino, validade\nFROM vistos\nORDER BY validade;' },
-];

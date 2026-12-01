@@ -13,7 +13,7 @@ export interface SavedGame {
  mode:BankMode; screen:'inicio'|'niveis'|'campanha'|'posto'|'resultado';
  session:ReturnType<Session['serialize']>; tutorial:ReturnType<TutorialProgress['serialize']>;
  checkpoint:{mode:BankMode;bytes:string;medium?:MediumState};
- sql:string;selectedTraveler:number;inspectionHints:number;
+ sql:string;selectedTraveler:number;
  history:{sql:string;success:boolean;detail:string}[]; attempts:number;successes:number;
 }
 export interface SaveData {campaign:CampaignProgress;game:SavedGame|null;savedAt:number}
@@ -67,7 +67,7 @@ export function validateSaveData(value:unknown,now=Date.now()):asserts value is 
  const bytes=decodeBytes(g.checkpoint.bytes);
  assert((mode==='facil'&&bytes.length===0)||new TextDecoder().decode(bytes.subarray(0,16))==='SQLite format 3\0');
  if(isInspection(mode))validateInspection(g.checkpoint.medium,mode);else assert(g.checkpoint.medium===undefined);
- assert(text(g.sql)&&integer(g.selectedTraveler,0,2)&&integer(g.inspectionHints,0,3)&&integer(g.attempts)&&integer(g.successes,0,Number(g.attempts))&&Array.isArray(g.history)&&g.history.length<=20);
+ assert(text(g.sql)&&integer(g.selectedTraveler,0,2)&&integer(g.attempts)&&integer(g.successes,0,Number(g.attempts))&&Array.isArray(g.history)&&g.history.length<=20);
  g.history.forEach((h:unknown)=>assert(object(h)&&text(h.sql)&&typeof h.success==='boolean'&&text(h.detail,2000)));
 }
 export function readProgress(storage:StoragePort,now=Date.now()):LoadResult {

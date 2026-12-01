@@ -9,10 +9,10 @@
 | `src/game/session.ts` | Estados apresentação/em andamento/encerrada, durações e tempo real decorrido |
 | `src/game/types.ts` | Contratos de níveis, cenário, viajantes e registros das oito tabelas |
 | `src/game/evaluation.ts` | Compara decisão e motivo contra um gabarito recebido; não acessa SQL |
-| `src/ui/tutorial-view.ts` | Apresentação, tarefas, dicas, glossário e resumo do nível fácil |
+| `src/ui/tutorial-view.ts` | Apresentação, tarefas, glossário e resumo do nível fácil |
 | `src/ui/html.ts` | Escape compartilhado de conteúdo para HTML |
 | `src/content/` | Cenário determinístico, esquema completo e conteúdo dos objetivos do tutorial |
-| `src/game/tutorial.ts` | Progresso em memória, dicas e avanço condicionado à validação e ao relógio |
+| `src/game/tutorial.ts` | Progresso em memória e avanço condicionado à validação e ao relógio |
 | `src/game/tutorial-validation.ts` | Consulta esquema e dados reais e compara os resultados de cada tarefa |
 | `src/sql/protocol.ts` | Mensagens e limites compartilhados entre interface e worker |
 | `src/sql/client.ts` | Mantém checkpoint, serializa operações, aplica timeout e recria worker |
@@ -46,13 +46,13 @@ Não reutilize o modo de escrita livre da demonstração como política de acess
 
 ## Contrato de validação do tutorial
 
-Os exemplos e textos ficam em `src/content/tutorial.ts`; os ids das tarefas identificam as verificações do worker. A criação é avaliada por `sqlite_schema` e `PRAGMA table_info`: seis campos, afinidades SQLite adequadas, campos de texto obrigatórios e uma única chave primária. O cadastro é comparado com as três fichas completas.
+Os enunciados ficam em `src/content/tutorial.ts`; os ids das tarefas identificam as verificações do worker. A criação é avaliada por `sqlite_schema` e `PRAGMA table_info`: seis campos, afinidades SQLite adequadas, campos de texto obrigatórios e uma única chave primária. O cadastro é comparado com as três fichas completas.
 
 Os objetivos de consulta exigem também um resultado completo da execução atual. A comparação ignora a ordem de linhas e aceita permutações de colunas e aliases, mas conserva as tuplas de cada viajante para não aceitar valores trocados entre registros. Os testes cobrem SQL equivalente, resultados parciais, dados incorretos e alterações posteriores dentro do mesmo script.
 
 Validar um objetivo como falso não transforma SQL válido em erro nem descarta sua escrita: o jogador pode corrigir os dados. Erros de execução continuam descartando o script inteiro. O cliente mantém o modo ao restaurar o worker, evitando que o banco fácil receba os dados iniciais da demonstração.
 
-O progresso, as dicas e o indicador de conclusão vivem fora do SQL e são persistidos junto ao checkpoint. Nova tentativa cria um `TutorialProgress`, um `Session` e um banco novos. Ao concluir todos os objetivos, a sessão encerra com motivo `concluido`; expirar ou encerrar manualmente não marca o nível como concluído.
+O progresso e o indicador de conclusão vivem fora do SQL e são persistidos junto ao checkpoint. Nova tentativa cria um `TutorialProgress`, um `Session` e um banco novos. Ao concluir todos os objetivos, a sessão encerra com motivo `concluido`; expirar ou encerrar manualmente não marca o nível como concluído.
 
 ## Checkpoints do médio
 

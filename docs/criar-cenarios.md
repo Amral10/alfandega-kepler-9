@@ -15,7 +15,7 @@ Os cenários são determinísticos e inteiramente fictícios, com interface em p
 
 1. Defina os fatos e a regra antes da consulta. Mantenha ids estáveis, relações válidas, datas ISO e destinos coerentes. Não coloque respostas ou critérios pedagógicos em tabelas SQL.
 2. Escreva a avaliação do veredito a partir dos dados oficiais, separada do objetivo SQL. Preserve a prioridade de motivos e teste identidade, visto, biologia, exame e histórico aplicáveis ao nível.
-3. Acrescente a investigação, consulta de referência, resultado esperado e dicas graduais. Aceite SQL equivalente, validando o resultado e os recursos necessários. O reconhecedor deve ignorar strings, comentários e identificadores que apenas parecem comandos.
+3. Acrescente a investigação, consulta de referência para avaliação e resultado esperado. Aceite SQL equivalente, validando o resultado e os recursos necessários. O reconhecedor deve ignorar strings, comentários e identificadores que apenas parecem comandos.
 4. No avançado, use INNER JOIN e agregações COUNT, SUM, AVG, MIN e MAX em investigações com resultados verificáveis. Preserve os testes de datas, duplicações e relações entre tabelas sem exigir LEFT JOIN ou DISTINCT dos objetivos.
 5. Atualize os testes com SQLite real. Confira as consultas de referência, decisões, justificativas, proteção de escrita e restauração. Execute `npm test`, `npm run build` e uma partida do caso alterado no build.
 6. Se o esquema, dados oficiais, número/ordem de tarefas ou contratos mudarem de modo incompatível, incremente a versão de conteúdo. O fácil tem cinco tarefas; o médio e o avançado têm, respectivamente, seis e quatro viajantes. Mudanças nessas quantidades exigem atualizar validação, campanha, interface e testes, não só os dados.

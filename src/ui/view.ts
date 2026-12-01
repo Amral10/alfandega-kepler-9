@@ -1,23 +1,26 @@
 import { campaignView } from './campaign-view';
 import type { CampaignProgress } from '../game/campaign';
-import { mediumPanel, mediumPresentation, mediumQueue, mediumReference, mediumRegulations, mediumSummary } from './medium-view';
+import { mediumConfirmation, mediumPanel, mediumPresentation, mediumReference, mediumRegulations, mediumSummary } from './medium-view';
 import type { MediumState } from '../game/medium';
 import { inspectionContent, isInspection } from '../content/inspection';
 import { escape } from './html';
 export { escape } from './html';
+import { art, back, briefing, report, robot, schemaReference } from './scenes';
 import { tutorialPanel, tutorialPresentation, tutorialReference, tutorialSummary } from './tutorial-view';
 import type { TutorialProgress } from '../game/tutorial';
-import type { BankMode } from '../game/types';
-import { demo, EXAMPLES } from '../content/demo';
-import { TABLES } from '../content/schema';
-import { DEMO_DURATION_SECONDS, formatTime, LEVELS, Session } from '../game/session';
+import type { BankMode, Traveler } from '../game/types';
+import { demo } from '../content/demo';
+import { TUTORIAL_STEPS } from '../content/tutorial';
+import { formatTime, LEVELS, Session } from '../game/session';
 import type { QueryResult } from '../sql/protocol';
 import { isReadOnlyQuery } from '../sql/tokens';
 
 export type Screen = 'inicio' | 'niveis' | 'apresentacao' | 'posto' | 'resultado' | 'campanha';
+export type DeskTab = 'terminal' | 'schema' | 'rules' | 'history';
 export interface HistoryEntry { sql: string; success: boolean; detail: string }
 export interface ViewModel {
   screen: Screen;
+  deskTab: DeskTab;
   campaign?: CampaignProgress;
   notice?: string;
   mode: BankMode;
@@ -25,7 +28,6 @@ export interface ViewModel {
   easyCompleted: boolean;
   mediumCompleted?: boolean;
   advancedCompleted?: boolean;
-  inspectionHints?: number;
   medium?: MediumState;
   session: Session;
   sql: string;
@@ -39,53 +41,193 @@ export interface ViewModel {
   attempts: number;
   successes: number;
 }
-const arrow = '<span aria-hidden="true">↗</span>';
 
-function header(screen: Screen): string {
-  return `<header class="topbar"><a class="brand" href="#inicio" data-action="home" aria-label="Alfândega Kepler-9, início"><span class="brand-mark" aria-hidden="true">K<span>9</span></span><span>ALFÂNDEGA <strong>KEPLER–9</strong></span></a><nav aria-label="Navegação principal"><button class="nav-link ${screen === 'inicio' ? 'current' : ''}" data-action="home">Início</button><button class="nav-link ${screen === 'niveis' ? 'current' : ''}" data-action="levels">Níveis</button><button class="nav-link" data-action="campaign">Campanha</button><button class="nav-link" data-action="help">Manual <span aria-hidden="true">↗</span></button></nav><span class="station-status"><i></i> ESTAÇÃO OPERACIONAL</span></header>`;
-}
+const missions = [
+  { label: 'Fácil', description: 'Monte o banco', action: 'easy', artwork: 'missao-facil' },
+  { label: 'Médio', description: 'Fiscalize viajantes', action: 'medium', artwork: 'missao-media' },
+  { label: 'Avançado', description: 'Cruze os registros', action: 'advanced', artwork: 'missao-avancada' },
+] as const;
 
 function home(vm: ViewModel): string {
-  return `<main id="conteudo" tabindex="-1" class="home"><section class="hero"><div class="hero-copy"><p class="eyebrow"><span class="dash"></span> SETOR 09 / CONTROLE DE FRONTEIRAS</p><h1>Toda chegada<br>conta uma história.<br><em>Investigue com SQL.</em></h1><p class="hero-description">No limite do sistema, a próxima decisão é sua. Consulte os registros, descubra o que os documentos escondem e assuma o posto em Kepler-9.</p><div class="hero-actions"><button class="primary" data-action="demo">Conhecer o terminal ${arrow}</button><button class="text-button" data-action="levels">Explorar os níveis <span aria-hidden="true">→</span></button></div><p class="small muted">Três níveis disponíveis · SQL real no navegador · Sem cadastro</p></div><div class="orbit-art" role="img" aria-label="Diagrama orbital da estação Kepler-9"><div class="orbit orbit-outer"></div><div class="orbit orbit-middle"></div><div class="orbit orbit-inner"></div><div class="planet"><span>K–9</span></div><span class="orbital-node node-one"></span><span class="orbital-node node-two"></span><span class="orbit-label label-one">EUROPA / ROTA 01</span><span class="orbit-label label-two">KEPLER–9<br>PORTO DE TRÂNSITO</span><div class="art-coordinate">28° 41′ N &nbsp; / &nbsp; 09° 18′ E</div><span class="art-caption">FRONTEIRA EXTERIOR<br><strong>CONEXÃO ESTABELECIDA</strong></span></div></section><section class="journey" aria-labelledby="titulo-jornada"><div class="section-intro"><p class="eyebrow">APRENDER FAZ PARTE DA MISSÃO</p><h2 id="titulo-jornada">Um posto. Três desafios.</h2><span class="muted small">Campanha disponível</span></div><div class="level-grid">${levelCards(vm)}</div></section><div class="notice"><span class="notice-icon" aria-hidden="true">i</span><p><strong>Primeiro acesso à estação?</strong> A demonstração já permite consultar três viajantes em um banco SQLite de verdade. O nível fácil já está disponível para construir seu banco do zero.</p><button class="text-button" data-action="help">Abrir manual →</button></div></main>`;
+  return `<main id="conteudo" tabindex="-1" class="home">
+    <section class="title-menu">
+      <h1><span>Alfândega</span><strong>Kepler-9</strong></h1>
+      <button class="primary play" data-action="levels" ${vm.loading ? 'disabled' : ''}>Jogar</button>
+      <nav class="actions" aria-label="Menu principal">
+        <button class="text-button" data-action="campaign">Campanha</button>
+        <button class="text-button" data-action="help">Manual</button>
+      </nav>
+    </section>
+    <div class="title-cabin" aria-hidden="true"></div>
+  </main>`;
 }
-function levelCards(vm: ViewModel): string {
-  const descriptions = [
-    'Prepare o banco do zero. Conheça tabelas, registros e os viajantes que cruzam a estação.',
-    'Investigue documentos, consulte regras e registre os vereditos de entrada.',
-    'Conecte pistas entre tabelas e encontre padrões que uma consulta simples não revela.',
-  ];
-  const concepts = ['CREATE TABLE / INSERT / SELECT', 'WHERE / ORDER BY / UPDATE', 'JOIN / GROUP BY / COUNT'];
-  return LEVELS.map((level, i) => `<article class="level-card"><div class="card-top"><span class="level-number">0${i + 1}</span><span class="badge">${level.available ? (level.id === 'facil' ? vm.easyCompleted : level.id === 'medio' ? vm.mediumCompleted : vm.advancedCompleted) ? 'CONCLUÍDO NESTA VISITA' : 'DISPONÍVEL' : 'EM DESENVOLVIMENTO'}</span></div><p class="eyebrow">${['FÁCIL', 'MÉDIO', 'AVANÇADO'][i]} <span class="muted">/ ${level.durationSeconds / 60} MIN*</span></p><h3>${level.title}</h3><p>${descriptions[i]}</p><code>${concepts[i]}</code><button ${level.available ? `data-action="${level.id === 'medio' ? 'medium' : level.id === 'avancado' ? 'advanced' : 'easy'}"` : 'disabled'} aria-label="${level.available ? `Iniciar nível ${level.id === 'medio' ? 'médio' : level.id === 'avancado' ? 'avançado' : 'fácil'}` : `Nível ${level.id} ainda não disponível`}">${level.available ? `Iniciar nível ${level.id === 'medio' ? 'médio' : level.id === 'avancado' ? 'avançado' : 'fácil'}` : 'Disponível em breve'} <span aria-hidden="true">↗</span></button></article>`).join('');
-}
+
 function levels(vm: ViewModel): string {
-  return `<main id="conteudo" tabindex="-1" class="page"><p class="eyebrow">PLANO DE OPERAÇÕES</p><h1>Escolha sua próxima missão.</h1><p class="lead">A campanha cresce junto com o seu domínio de SQL.</p><div class="level-grid">${levelCards(vm)}</div><p class="small muted">* Tempos iniciais de configuração. Serão ajustados após testes com jogadores.</p><section class="demo-strip"><div><p class="eyebrow">JÁ DISPONÍVEL</p><h2>Antes da missão, conheça o terminal.</h2><p>Uma sessão de ${DEMO_DURATION_SECONDS / 60} minutos para explorar dados reais e experimentar consultas.</p></div><button class="primary" data-action="demo">Abrir demonstração ${arrow}</button></section></main>`;
+  const completed = [vm.easyCompleted, vm.mediumCompleted, vm.advancedCompleted];
+  return `<main id="conteudo" tabindex="-1" class="level-map scene-page">
+    ${back('home')}
+    <h1>Escolha seu turno</h1>
+    <div class="level-grid">${LEVELS.map((level, index) => {
+      const mission = missions[index];
+      return `<article class="level-card">
+        <img src="${art(mission.artwork)}" alt="" width="260" height="260">
+        <h2>${mission.label}</h2><p>${mission.description}</p>
+        ${completed[index] ? '<p class="completed">✓ Concluído</p>' : ''}
+        <button class="${index === 0 ? 'primary' : 'secondary'}" data-action="${mission.action}" ${level.available ? '' : 'disabled'}
+          aria-label="Iniciar nível ${mission.label.toLowerCase()}">${level.available ? 'Iniciar' : 'Indisponível'}</button>
+      </article>`;
+    }).join('')}</div>
+    <button class="text-button demo-link" data-action="demo">Testar o terminal</button>
+  </main>`;
 }
+
 function presentation(vm: ViewModel): string {
   if (vm.mode === 'facil') return tutorialPresentation(vm);
   if (isInspection(vm.mode)) return mediumPresentation(vm);
-  return `<main id="conteudo" tabindex="-1" class="briefing page"><p class="eyebrow">TRANSMISSÃO RECEBIDA / DEMONSTRAÇÃO</p><h1>Bem-vindo ao posto, operador.</h1><p class="lead">${demo.briefing}</p><div class="brief-grid"><section class="panel"><p class="eyebrow">SUA MISSÃO DE HOJE</p><h2>Conhecer antes de decidir.</h2><ol class="brief-list"><li><strong>Leia os registros.</strong><span>Conheça os três viajantes e seus destinos.</span></li><li><strong>Converse com o banco.</strong><span>Use os exemplos ou escreva suas próprias consultas SQL.</span></li><li><strong>Explore sem receio.</strong><span>Erros podem ser corrigidos. Reiniciar restaura todos os dados.</span></li></ol></section><aside class="panel briefing-aside"><span class="eyebrow">CONFIGURAÇÃO DA SESSÃO</span><dl><div><dt>Tempo disponível</dt><dd>${formatTime(DEMO_DURATION_SECONDS)}</dd></div><div><dt>Viajantes cadastrados</dt><dd>03</dd></div><div><dt>Data de referência</dt><dd>15 JUN 2186</dd></div><div><dt>Avaliação de vereditos</dt><dd>A partir do nível médio</dd></div></dl><p class="small muted">O relógio começa quando o banco estiver pronto. O progresso é salvo neste navegador, inclusive ao recarregar.</p></aside></div>${vm.error ? `<p class="error" role="alert">${escape(vm.error)}</p>` : ''}<button class="primary" data-action="begin" ${vm.loading ? 'disabled' : ''}>${vm.loading ? 'Conectando ao banco…' : `Assumir o posto ${arrow}`}</button></main>`;
+  return briefing(vm, 'Teste o terminal', escape(demo.briefing),
+    '<p>Explore o banco livremente. Reiniciar restaura os dados da demonstração.</p>');
 }
+
 function resultTables(result: QueryResult | null): string {
-  if (!result) return '<div class="empty-result"><span aria-hidden="true">⌘</span><h3>O banco está esperando sua pergunta.</h3><p>Execute a consulta acima para conhecer os registros.</p></div>';
-  if (!result.tables.length) return `<div class="success-note"><strong>Comando concluído.</strong> ${result.changes} registro(s) alterado(s).</div>`;
-  return result.tables.map((table, index) => `<section aria-label="Resultado ${index + 1}"><div class="table-meta"><span>RESULTADO ${String(index + 1).padStart(2, '0')}</span><span>${table.rows.length} linha(s)${table.truncated ? ' · limite de exibição atingido' : ''}</span></div><div class="table-scroll" tabindex="0" role="region" aria-label="Tabela de resultados ${index + 1}"><table><thead><tr>${table.columns.map(c => `<th scope="col">${escape(c)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row => `<tr>${row.map(c => `<td${c === null ? ' class="null-cell"' : ''}>${escape(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${!table.rows.length ? '<p class="small muted">Nenhum registro encontrado.</p>' : ''}${table.truncated ? '<p class="small muted">Exibição reduzida pelo limite de linhas ou texto. Use WHERE e LIMIT para refinar a busca.</p>' : ''}</section>`).join('');
+  if (!result) return '<p class="muted">Nenhuma consulta executada ainda.</p>';
+  if (!result.tables.length) return `<p class="success-text">Comando concluído. ${result.changes} registro(s) alterado(s).</p>`;
+  return result.tables.map((table, index) => `<section aria-label="Resultado ${index + 1}">
+    <p class="small muted">${table.rows.length} linha(s)${table.truncated ? ' · limite de exibição atingido' : ''}</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela de resultados ${index + 1}">
+      <table><thead><tr>${table.columns.map(column => `<th scope="col">${escape(column)}</th>`).join('')}</tr></thead>
+        <tbody>${table.rows.map(row => `<tr>${row.map(cell => `<td>${escape(cell)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+    </div>
+    ${table.rows.length ? '' : '<p class="small muted">Nenhum registro encontrado.</p>'}
+  </section>`).join('');
 }
+
+const portraits: Record<string, string> = {
+  'Lia Azevedo': 'lia', 'Oryn Tal': 'oryn', 'Suri Venn': 'suri',
+  'Ivo Renn': 'ivo', 'Nami Sol': 'nami', 'Tess Aru': 'tess',
+  'Borin Kael': 'borin', 'Cira Lys': 'cira', 'Daren Vox': 'daren', 'Fenn Ori': 'fenn',
+};
+
+function travelerCard(vm: ViewModel, traveler: Traveler, count: number): string {
+  return `<article class="passport" aria-label="Ficha do viajante">
+    <h2>${escape(traveler.nome)} <span>#${traveler.id}</span></h2>
+    <dl>
+      <div><dt>Espécie</dt><dd>${escape(traveler.especie)}</dd></div>
+      <div><dt>Origem</dt><dd>${escape(traveler.origem)}</dd></div>
+      <div><dt>Destino</dt><dd>${escape(traveler.destino)}</dd></div>
+    </dl>
+    <p class="story">${escape(traveler.historia)}</p>
+    ${isInspection(vm.mode) ? '' : `<div class="pager">
+      <button class="secondary" id="previous-traveler" data-action="previous" ${vm.selectedTraveler === 0 ? 'disabled' : ''} aria-label="Ficha anterior">←</button>
+      <span>Ficha ${vm.selectedTraveler + 1} de ${count}</span>
+      <button class="secondary" id="next-traveler" data-action="next" ${vm.selectedTraveler === count - 1 ? 'disabled' : ''} aria-label="Próxima ficha">→</button>
+    </div>`}
+  </article>`;
+}
+
+function consoleScreen(vm: ViewModel): string {
+  return `<section aria-label="Terminal SQL">
+    <div class="terminal-heading"><h2><span aria-hidden="true">›_</span> Terminal SQL</h2>
+      <span class="connection ${vm.connected ? 'connected' : ''}">${vm.connected ? 'SQLite conectado' : 'Conexão indisponível'}</span></div>
+    <label class="sr-only" for="sql-editor">Escreva seu comando SQL</label>
+    <textarea id="sql-editor" maxlength="20000" spellcheck="false" autocapitalize="off" autocomplete="off"
+      placeholder="Escreva seu SQL aqui" aria-describedby="editor-shortcut" ${vm.busy ? 'readonly' : ''}>${escape(vm.sql)}</textarea>
+    <div class="editor-toolbar">
+      <span id="editor-shortcut" class="small muted">Ctrl / ⌘ + Enter</span>
+      ${vm.busy ? '<button class="secondary" data-action="cancel">Interromper</button>' : ''}
+      <button class="primary" data-action="execute" ${vm.busy || !vm.connected || !vm.sql.trim() ? 'disabled' : ''}>${vm.busy ? 'Executando…' : '▶ Executar SQL'}</button>
+    </div>
+    <div class="results" aria-busy="${vm.busy}" aria-live="polite">
+      <h3>Resultado</h3>
+      ${vm.error ? `<p class="error" role="alert">${escape(vm.error)}</p>` : ''}
+      ${vm.error && vm.result ? '<p class="small muted">Último resultado concluído</p>' : ''}
+      ${resultTables(vm.result)}
+    </div>
+    ${isInspection(vm.mode) ? mediumConfirmation(vm) : ''}
+  </section>`;
+}
+
+function historyScreen(vm: ViewModel): string {
+  const entries = vm.history.map((entry, index) => ({ entry, index }))
+    .filter(({ entry }) => !isInspection(vm.mode) || (entry.success && isReadOnlyQuery(entry.sql)));
+  return `<section><h2>Suas consultas</h2>${entries.length ? entries.map(({ entry, index }) =>
+    `<article class="history-entry"><pre><code>${escape(entry.sql)}</code></pre>
+      <button class="secondary" data-action="history" data-index="${index}" ${vm.busy ? 'disabled' : ''}>Usar no terminal</button>
+      <span class="small muted">${entry.success ? 'Concluída' : 'Com erro'}</span>
+    </article>`).join('') : '<p class="muted">O histórico ainda está vazio.</p>'}</section>`;
+}
+
 function desk(vm: ViewModel): string {
-  const travelers = isInspection(vm.mode) ? inspectionContent(vm.mode).travelers : demo.travelers;
-  const travelerIndex = isInspection(vm.mode) ? vm.medium?.index ?? 0 : vm.selectedTraveler;
-  const traveler = travelers[travelerIndex];
-  const history = isInspection(vm.mode) ? vm.history.filter(entry => entry.success && isReadOnlyQuery(entry.sql)) : vm.history;
-  return `<main id="conteudo" tabindex="-1" class="desk"><div class="desk-heading"><div><p class="eyebrow">POSTO DE FISCALIZAÇÃO / ${vm.mode === 'facil' ? 'NÍVEL FÁCIL' : isInspection(vm.mode) ? `NÍVEL ${inspectionContent(vm.mode).label}` : 'DEMONSTRAÇÃO'}</p><h1>Terminal do operador <span class="live-dot" aria-hidden="true"></span></h1></div><div class="desk-controls"><div class="clock"><span class="eyebrow">TEMPO RESTANTE</span><strong id="clock" role="timer" aria-label="Tempo restante">${formatTime(vm.session.remaining())}</strong></div><button class="secondary" data-action="restart" ${vm.busy ? 'disabled' : ''}>Reiniciar</button><button class="text-button" data-action="finish">Encerrar <span aria-hidden="true">↗</span></button></div></div><p class="small muted">Ir para Início, Níveis ou Campanha encerra o turno atual. O progresso confirmado permanece salvo.</p><div class="workspace"><aside class="traveler-column"><section class="panel traveler-panel"><div class="panel-heading"><h2>Registro do viajante</h2><span class="small muted">${String(travelerIndex + 1).padStart(2, '0')} / ${String(travelers.length).padStart(2, '0')}</span></div><div class="traveler-portrait" aria-hidden="true"><span>${traveler.nome.split(' ').map(n => n[0]).join('')}</span><div class="portrait-corners"></div><small>${isInspection(vm.mode) ? `FICHA / VIAJANTE #${traveler.id}` : `IDENTIFICAÇÃO / K9-00${traveler.id}`}</small></div><span class="eyebrow">VIAJANTE #${String(traveler.id).padStart(3, '0')}</span><h3 class="traveler-name">${traveler.nome}</h3><dl class="traveler-data"><div><dt>Espécie</dt><dd>${traveler.especie}</dd></div><div><dt>Origem</dt><dd>${traveler.origem}</dd></div><div><dt>Destino</dt><dd><span class="destination">${traveler.destino} ↗</span></dd></div></dl><p class="traveler-story">“${traveler.historia}”</p><p class="small muted">Ficha de apresentação do cenário. Consulte o banco para ver alterações feitas por SQL.</p>${isInspection(vm.mode) ? mediumQueue(vm) : `<div class="traveler-pagination"><button class="secondary" data-action="previous" ${vm.selectedTraveler === 0 ? 'disabled' : ''} aria-label="Viajante anterior">←</button><span class="small muted">Explorar fichas</span><button class="secondary" data-action="next" ${vm.selectedTraveler === 2 ? 'disabled' : ''} aria-label="Próximo viajante">→</button></div>`}</section>${isInspection(vm.mode) ? mediumRegulations(vm) : `<section class="panel regulations"><p class="eyebrow">BOLETIM DA ESTAÇÃO</p><h2>${vm.mode === 'facil' ? 'Cadastro em construção' : 'Operação de teste'}</h2><p>Data de referência: <strong>15/06/2186</strong>.</p><p>${vm.mode === 'facil' ? 'As fichas fornecem os dados que você deve cadastrar. Documentos, vistos, análise biológica e exames são apresentados no glossário e serão fiscalizados nos próximos níveis.' : 'Um visto precisa corresponder ao destino e estar válido nessa data. Consulte a tabela <code>vistos</code> para comparar os registros.'}</p><p class="small muted">${vm.mode === 'facil' ? 'Conclua as tarefas guiadas no terminal para finalizar o nível. As tabelas futuras ainda não existem neste banco.' : 'Nesta demonstração não há fila de decisões nem pontuação. A avaliação será adicionada no nível médio.'}</p></section>`}</aside><section class="terminal-column" aria-label="Área de consultas">${vm.mode === 'facil' ? tutorialPanel(vm) : isInspection(vm.mode) ? mediumPanel(vm) : ''}<div class="editor-history-row"><section class="panel editor-panel"><div class="panel-heading"><h2><span class="terminal-symbol" aria-hidden="true">›_</span> Editor SQL</h2><span class="connection">${vm.connected ? '<i></i> SQLite conectado' : 'Conexão indisponível'}</span></div><label for="sql-editor" class="editor-label">Escreva uma consulta</label><div class="editor-wrap"><span class="editor-gutter" aria-hidden="true">SQL<br>›</span><textarea id="sql-editor" maxlength="20000" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="editor-hint" ${vm.busy ? 'readonly' : ''}>${escape(vm.sql)}</textarea></div><div class="editor-toolbar"><span id="editor-hint" class="small muted">Ctrl / ⌘ + Enter para executar</span>${vm.busy ? '<button class="secondary" data-action="cancel">Interromper consulta</button>' : ''}<button class="primary" data-action="execute" ${vm.busy || !vm.connected || !vm.sql.trim() ? 'disabled' : ''}>${vm.busy ? 'Executando…' : 'Executar SQL'} <span aria-hidden="true">▷</span></button></div></section><details class="panel history-panel" ${history.length ? '' : ''}><summary>Consultas úteis <span class="small muted">${history.length} recente(s)</span></summary><div class="history-list">${history.length ? history.map((entry) => `<article><div><span class="success-text">CONSULTA VÁLIDA</span><button class="text-button" data-action="history" data-index="${vm.history.indexOf(entry)}" ${vm.busy ? 'disabled' : ''}>Usar no editor ↗</button></div><pre>${escape(entry.sql)}</pre></article>`).join('') : '<p class="muted small">Consultas SELECT bem-sucedidas aparecerão aqui.</p>'}</div></details></div><section class="panel results-panel" aria-labelledby="titulo-resultados" aria-busy="${vm.busy}"><div class="panel-heading"><h2 id="titulo-resultados">Resultado da consulta</h2><span class="small muted">${vm.result ? `${Math.round(vm.result.elapsedMs)} ms` : 'AGUARDANDO EXECUÇÃO'}</span></div><div id="query-feedback" aria-live="polite">${vm.error ? `<div class="error" role="alert"><strong>Não foi possível concluir.</strong><p>${escape(vm.error)}</p><span class="small">Confira o comando e tente novamente. As execuções anteriores foram preservadas.</span></div>` : ''}${vm.error && vm.result ? '<p class="small muted">Último resultado concluído:</p>' : ''}${resultTables(vm.result)}</div></section></section>${vm.mode === 'facil' ? tutorialReference() : isInspection(vm.mode) ? mediumReference(vm) : demoReference(vm)}</div></main>`;
+  const inspection = isInspection(vm.mode);
+  const travelers = inspection ? inspectionContent(vm.mode).travelers : demo.travelers;
+  const index = inspection ? vm.medium?.index ?? 0 : vm.selectedTraveler;
+  const traveler = travelers[index];
+  const training = vm.mode === 'facil';
+  const title = inspection ? 'Fiscalização' : training ? 'Treinamento' : 'Demonstração';
+  const progress = inspection ? `Viajante ${index + 1} de ${travelers.length}`
+    : training ? `Etapa ${vm.tutorial.position + 1} de ${TUTORIAL_STEPS.length}` : '';
+  const tabs: [DeskTab, string][] = [['terminal', 'Terminal SQL'], ['schema', training ? 'Glossário' : 'Esquema']];
+  if (inspection) tabs.push(['rules', 'Regras']);
+  tabs.push(['history', 'Histórico']);
+  return `<main id="conteudo" tabindex="-1" class="desk">
+    <header class="desk-heading">
+      <h1>${title}</h1>
+      ${progress ? `<p class="shift-progress">${progress}</p>` : ''}
+      <div class="desk-controls">
+        <strong id="clock" role="timer" aria-label="Tempo restante">${formatTime(vm.session.remaining())}</strong>
+        <details class="shift-menu"><summary>Turno</summary>
+          <div class="shift-options">
+            <button class="text-button" data-action="help">Manual</button>
+            <button class="text-button" data-action="restart" ${vm.busy ? 'disabled' : ''}>Reiniciar</button>
+            <button class="text-button" data-action="finish">Encerrar turno</button>
+            <p class="small muted">Sair do posto encerra o turno.</p>
+            <button class="text-button" data-action="levels">Níveis</button>
+            <button class="text-button" data-action="campaign">Campanha</button>
+            <button class="text-button" data-action="home">Menu principal</button>
+          </div>
+        </details>
+      </div>
+    </header>
+    <div class="workspace">
+      <aside class="traveler-column">
+        <div class="booth" aria-hidden="true">${inspection && traveler
+          ? `<img src="${art(portraits[traveler.nome] ?? 'oryn')}" alt="" width="320" height="320">` : robot()}</div>
+        ${training ? tutorialPanel(vm) : inspection ? mediumPanel(vm) : ''}
+        ${traveler ? travelerCard(vm, traveler, travelers.length) : ''}
+        ${inspection ? `<details class="queue"><summary>Fila do turno</summary>
+          <ol>${travelers.map((entry, position) => `<li ${position === index ? 'aria-current="step"' : ''}>
+            ${escape(entry.nome)} · ${position < index ? 'Confirmado' : position === index ? 'Em atendimento' : 'Aguardando'}</li>`).join('')}</ol>
+        </details>` : ''}
+      </aside>
+      <section class="console" aria-label="Computador do posto">
+        <nav class="console-tabs" aria-label="Painéis do terminal">${tabs.map(([key, label]) =>
+          `<button id="desk-tab-${key}" data-action="desk-tab" data-tab="${key}" aria-pressed="${vm.deskTab === key}">${label}</button>`).join('')}</nav>
+        <div class="monitor-screen" id="monitor-screen">${vm.deskTab === 'terminal' ? consoleScreen(vm) : vm.deskTab === 'history' ? historyScreen(vm)
+          : vm.deskTab === 'rules' ? mediumRegulations(vm)
+          : training ? tutorialReference() : inspection ? mediumReference() : schemaReference()}</div>
+      </section>
+    </div>
+  </main>`;
 }
-function demoReference(vm: ViewModel): string {
-  return `<aside class="reference-column"><section class="panel"><p class="eyebrow">ATALHOS DE INVESTIGAÇÃO</p><h2>Comece com uma pergunta.</h2><div class="example-list">${EXAMPLES.map((example, i) => `<button class="example-button" data-action="example" data-index="${i}" ${vm.busy ? 'disabled' : ''}><span>0${i + 1}</span>${example.title}<b aria-hidden="true">↗</b></button>`).join('')}</div><p class="small muted">Selecione um exemplo para carregá-lo no editor.</p></section><section class="panel schema-panel"><div class="panel-heading"><h2>Esquema do banco</h2><span class="small muted">08 TABELAS</span></div><p class="small muted">Selecione uma tabela para consultar os registros.</p>${TABLES.map(table => `<details><summary><span aria-hidden="true">▦</span> ${table.name}</summary><p class="schema-fields">${table.fields.split(' · ').map(field => `<code>${field}</code>`).join('')}</p><button class="text-button" data-action="table" data-table="${table.name}" ${vm.busy ? 'disabled' : ''}>Consultar tabela ↗</button></details>`).join('')}</section><div class="reference-note"><span aria-hidden="true">◇</span><p>Uma boa consulta começa com uma pergunta precisa.</p><button class="text-button" data-action="help">Consultar o manual →</button></div></aside>`;
-}
+
 function summary(vm: ViewModel): string {
   if (vm.mode === 'facil') return tutorialSummary(vm);
   if (isInspection(vm.mode)) return mediumSummary(vm);
-  return `<main id="conteudo" tabindex="-1" class="page summary-page"><p class="eyebrow">TRANSMISSÃO ENCERRADA / DEMONSTRAÇÃO</p><span class="summary-symbol" aria-hidden="true">✓</span><h1>${vm.session.reason === 'tempo' ? 'O turno chegou ao fim.' : 'Terminal explorado. Próxima missão à vista.'}</h1><p class="lead">Você conheceu a base do posto de Kepler-9. Os registros e o terminal estarão aqui para sua próxima investigação.</p><div class="summary-stats"><div><strong>${vm.attempts}</strong><span>execuções iniciadas</span></div><div><strong>${vm.successes}</strong><span>execuções concluídas</span></div><div><strong>${formatTime(vm.session.remaining())}</strong><span>tempo restante ao encerrar</span></div></div><p class="muted">Esta demonstração não avalia decisões de entrada. O tutorial do nível fácil já está disponível na seleção de níveis.</p><div class="hero-actions"><button class="primary" data-action="restart" ${vm.busy ? 'disabled' : ''}>${vm.busy ? 'Recuperando o banco…' : 'Explorar novamente ↗'}</button><button class="secondary" data-action="levels" ${vm.busy ? 'disabled' : ''}>Ver os níveis</button></div></main>`;
+  return report(`<p class="eyebrow">Demonstração</p><h1>Turno encerrado</h1>
+    <p class="score">${vm.successes}<span>execuções concluídas</span></p>
+    <p class="muted">${vm.attempts} tentativas · ${formatTime(vm.session.remaining())} restantes</p>
+    <div class="actions">
+      <button class="primary" data-action="levels">Ver os níveis</button>
+      <button class="secondary" data-action="restart" ${vm.busy ? 'disabled' : ''}>Tentar novamente</button>
+    </div>`);
 }
+
 export function renderView(vm: ViewModel): string {
-  const content = { inicio: () => home(vm), niveis: () => levels(vm), campanha: () => campaignView(vm), apresentacao: () => presentation(vm), posto: () => desk(vm), resultado: () => summary(vm) }[vm.screen]();
-  return `${header(vm.screen)}${vm.notice?`<div class="global-notice" role="status">${escape(vm.notice)} <button class="text-button" data-action="reset-campaign">Reiniciar campanha</button><button class="text-button" data-action="dismiss-notice">Fechar aviso</button></div>`:''}${content}<footer class="footer"><span>KEPLER–9 <span class="footer-divider">/</span> APRENDER. INVESTIGAR. DECIDIR.</span><span>SALVAMENTO LOCAL · v1.0</span></footer>`;
+  const content = {
+    inicio: home, niveis: levels, campanha: campaignView, apresentacao: presentation, posto: desk, resultado: summary,
+  }[vm.screen](vm);
+  const notice = vm.notice ? `<div class="global-notice" role="status"><p>${escape(vm.notice)}</p>
+    <button class="text-button" data-action="reset-campaign">Reiniciar campanha</button>
+    <button class="secondary" data-action="dismiss-notice">Fechar aviso</button></div>` : '';
+  return notice + content;
 }

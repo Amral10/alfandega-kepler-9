@@ -23,47 +23,27 @@ export function advancedRules(): string[] {
 export const ADVANCED_INVESTIGATIONS: readonly Investigation[] = [
   {
     title: 'Consultar exames de Borin',
-    explanation: 'Use SELECT e WHERE para consultar os laudos de Borin. Compare as doenças com as restrições de Io: há um laudo de Resfriado de Plasma, mas ele não substitui o exame exigido de Síndrome Nebular.',
+    explanation: 'Retorne a doença e o resultado dos laudos de Borin. Compare os registros com as exigências de Io.',
     required: ['WHERE'],
     sql: 'SELECT doenca, resultado FROM exames WHERE viajante_id=1;',
-    hints: [
-      'Regra: Compare os exames de Borin com as doenças exigidas para Io.',
-      'Sintaxe: Selecione doenca e resultado da tabela exames e filtre viajante_id = 1.',
-      'Estrutura: SELECT doenca, resultado FROM exames WHERE viajante_id = 1;',
-    ],
   },
   {
     title: 'Comparar análises biológicas',
-    explanation: 'Analise os resultados biológicos de Cira. compativel vale 1 para compatível e 0 para incompatível. SUM soma os resultados e AVG calcula a média.',
+    explanation: 'Retorne a soma e a média do campo de compatibilidade dos laudos biológicos de Cira.',
     required: ['WHERE', 'SUM', 'AVG'],
     sql: 'SELECT SUM(compativel) AS compativeis, AVG(compativel) AS media FROM analises_biologicas WHERE viajante_id=2;',
-    hints: [
-      'Regra: Existem dois laudos de Cira, um incompatível e outro compatível, até a referência.',
-      'Sintaxe: Passe compativel a SUM e AVG e filtre viajante_id = 2.',
-      'Estrutura: SELECT SUM(compativel), AVG(compativel) FROM analises_biologicas WHERE viajante_id = 2;',
-    ],
   },
   {
     title: 'Confrontar as identidades',
-    explanation: 'Use INNER JOIN entre cadastro e documentos válidos de Daren. Retorne nome do cadastro e nome_registrado. Um documento antigo com nome correto pode estar vencido.',
+    explanation: 'Retorne o nome do cadastro de Daren e o nome registrado em seus documentos válidos na data de referência.',
     required: ['INNER JOIN', 'WHERE'],
     sql: `SELECT v.nome, d.nome_registrado FROM viajantes v\nINNER JOIN documentos d ON d.viajante_id=v.id\nWHERE v.id=3 AND d.validade>='${ADVANCED_DATE}';`,
-    hints: [
-      'Regra: Junte cadastro e documentos de Daren para inspecionar nome cadastrado e nome_registrado sob validade aceita.',
-      'Sintaxe: Ligue documentos ao viajante pelo id (sem filtrar nomes no ON) e restrinja validade aceita no WHERE.',
-      'Estrutura: SELECT v.nome, d.nome_registrado FROM viajantes v INNER JOIN documentos d ON d.viajante_id = v.id WHERE v.id = 3 AND d.validade >= \'2186-06-15\';',
-    ],
   },
   {
     title: 'Investigar vistos e agregações de Fenn',
-    explanation: 'Cruze viajantes e vistos com INNER JOIN. COUNT conta os vistos, MIN e MAX mostram o período de validade, e HAVING mantém o grupo com dois vistos válidos para Ganímedes.',
+    explanation: 'Para Fenn, retorne o id, a quantidade de vistos válidos para o destino solicitado e as datas de validade mínima e máxima. Mantenha apenas grupos que tenham dois vistos válidos.',
     required: ['INNER JOIN', 'WHERE', 'GROUP BY', 'COUNT', 'MIN', 'MAX', 'HAVING'],
     sql: `SELECT v.id, COUNT(vi.id) AS quantidade, MIN(vi.validade) AS primeira_validade, MAX(vi.validade) AS ultima_validade\nFROM viajantes v INNER JOIN vistos vi ON vi.viajante_id=v.id\nWHERE v.id=4 AND vi.destino=v.destino AND vi.validade>='${ADVANCED_DATE}'\nGROUP BY v.id HAVING COUNT(vi.id)=2;`,
-    hints: [
-      'Regra: Conte apenas os vistos válidos de Fenn para Ganímedes.',
-      'Sintaxe: Cruze viajantes e vistos, agrupe por viajante e depois aplique HAVING COUNT(...) = 2.',
-      'Estrutura: SELECT v.id, COUNT(vi.id), MIN(vi.validade), MAX(vi.validade) FROM viajantes v INNER JOIN vistos vi ON vi.viajante_id=v.id WHERE v.id=4 AND vi.destino=v.destino AND vi.validade>=\'2186-06-15\' GROUP BY v.id HAVING COUNT(vi.id)=2;',
-    ],
   },
 ];
 export function seedAdvanced(db: Database): void {

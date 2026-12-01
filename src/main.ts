@@ -1,14 +1,10 @@
 import { newCampaign, recordLevel } from './game/campaign';
 import { readProgress, writeProgress, clearProgress, encodeBytes, checkpointFromSave, type SavedGame, type StoragePort } from './game/persistence';
 import './style.css';
-import { draftExample } from './content/medium';
 import { inspectionContent, isInspection } from './content/inspection';
 import { canConfirmMedium } from './game/medium';
-import { EXAMPLES } from './content/demo';
-import { TABLES } from './content/schema';
 import { formatTime, LEVELS, Session } from './game/session';
 import { TutorialProgress } from './game/tutorial';
-import { correctionSql } from './content/tutorial';
 import type { BankMode } from './game/types';
 import { SqlClient } from './sql/client';
 import { sqlWords } from './sql/tokens';
@@ -18,7 +14,7 @@ const root = document.querySelector<HTMLDivElement>('#app')!;
 const dialog = document.querySelector<HTMLDialogElement>('#ajuda')!;
 const sql = new SqlClient();
 const vm: ViewModel = {
-  screen: 'inicio', campaign:newCampaign(), mode: 'demo', tutorial: new TutorialProgress(), easyCompleted: false, connected: false, session: new Session(), sql: EXAMPLES[0].sql,
+  screen: 'inicio', deskTab: 'terminal', campaign:newCampaign(), mode: 'demo', tutorial: new TutorialProgress(), easyCompleted: false, connected: false, session: new Session(), sql: '',
   selectedTraveler: 0, busy: false, loading: false, error: '', result: null,
   history: [], attempts: 0, successes: 0,
 };
@@ -45,7 +41,7 @@ function captureGame():SavedGame|null {
   if(!checkpoint||checkpoint.mode!==vm.mode)return null;
   return {mode:vm.mode,screen:vm.screen,session:vm.session.serialize(),tutorial:vm.tutorial.serialize(),
     checkpoint:{mode:checkpoint.mode,bytes:encodeBytes(checkpoint.bytes),medium:checkpoint.medium},
-    sql:vm.sql.slice(0,20000),selectedTraveler:vm.selectedTraveler,inspectionHints:vm.inspectionHints??0,
+    sql:vm.sql.slice(0,20000),selectedTraveler:vm.selectedTraveler,
     history:vm.history.map(h=>({...h,sql:h.sql.slice(0,20000),detail:h.detail.slice(0,2000)})),attempts:vm.attempts,successes:vm.successes};
 }
 function saveNow():void {
@@ -65,7 +61,7 @@ async function initialize():Promise<void> {
     vm.loading=true;render();
     await sql.restore(checkpointFromSave(g));
     vm.mode=g.mode;vm.session=Session.restore(g.session);vm.tutorial=TutorialProgress.restore(g.tutorial);
-    vm.medium=sql.mediumState;vm.sql=g.sql;vm.selectedTraveler=g.selectedTraveler;vm.inspectionHints=g.inspectionHints;
+    vm.medium=sql.mediumState;vm.sql=g.sql;vm.selectedTraveler=g.selectedTraveler;
     vm.history=g.history;vm.attempts=g.attempts;vm.successes=g.successes;vm.result=null;
     const expired=vm.session.tick();vm.screen=expired?'resultado':g.screen;
     vm.notice=expired?'Seu prazo terminou enquanto a página estava fechada. O turno foi encerrado com os vereditos já confirmados.':'Partida restaurada. O tempo continuou correndo; o último checkpoint concluído foi recuperado.';
@@ -81,7 +77,7 @@ function resetCampaign():void {
   if(storage&&!clearProgress(storage))vm.notice='O navegador não permitiu apagar o salvamento. O progresso atual foi zerado somente em memória.';
   else vm.notice='Campanha reiniciada. Os três níveis estão prontos para uma nova jornada.';
   vm.campaign=newCampaign();vm.mode='demo';vm.session=new Session();vm.tutorial=new TutorialProgress();vm.medium=undefined;
-  vm.screen='inicio';vm.sql=EXAMPLES[0].sql;vm.history=[];vm.result=null;vm.error='';vm.attempts=0;vm.successes=0;vm.inspectionHints=0;
+  vm.screen='inicio';vm.sql='';vm.history=[];vm.result=null;vm.error='';vm.attempts=0;vm.successes=0;
   render(true);
 }
 
@@ -110,6 +106,7 @@ function finish(): void {
 }
 function setSql(value: string): void {
   vm.sql = value;
+  vm.deskTab = 'terminal';
   render();
   const editor = document.querySelector<HTMLTextAreaElement>('#sql-editor');
   editor?.focus();
@@ -126,9 +123,9 @@ async function begin(): Promise<void> {
     vm.tutorial = new TutorialProgress();
     vm.session = new Session(vm.mode === 'demo' ? undefined : LEVELS.find(level => level.id === vm.mode)!.durationSeconds);
     vm.medium = sql.mediumState;
-    vm.inspectionHints = 0;
     vm.session.start();
     vm.screen = 'posto';
+    vm.deskTab = 'terminal';
     vm.sql = '';
     vm.selectedTraveler = 0;
     vm.history = [];
@@ -193,6 +190,7 @@ function advance(): void {
     if (vm.session.reason === 'concluido') vm.easyCompleted = true;
     vm.screen = 'resultado';
   } else if (advanced) {
+    vm.deskTab = 'terminal';
     vm.sql = '';
     vm.result = null;
     vm.error = '';
@@ -208,7 +206,6 @@ async function confirmVerdict(): Promise<void> {
   try {
     vm.medium = await sql.confirm(traveler.id, deadline);
     vm.session.addBonusSeconds(60);
-    vm.inspectionHints = 0;
     if (vm.medium.index === inspectionContent(vm.mode).travelers.length) {
       vm.session.finish('concluido'); if (vm.mode === 'avancado') vm.advancedCompleted = true; else vm.mediumCompleted = true; vm.screen = 'resultado';
     } else if (vm.session.tick()) vm.screen = 'resultado';
@@ -218,10 +215,6 @@ async function confirmVerdict(): Promise<void> {
     }
   } catch (error) { vm.error = error instanceof Error ? error.message : 'Não foi possível confirmar.'; }
   finally { vm.busy = false; render(true); }
-}
-function mediumWrite(stage: 'insert' | 'update' | 'delete' | 'current'): void {
-  if (!isInspection(vm.mode) || !vm.medium) return;
-  setSql(draftExample(inspectionContent(vm.mode).travelers[vm.medium.index].id, stage === 'current' ? vm.medium.practice : stage, vm.medium.drafts[0], vm.mode !== 'avancado'));
 }
 let inputSaveTimer:ReturnType<typeof setTimeout>;
 root.addEventListener('input', event => {
@@ -259,28 +252,20 @@ root.addEventListener('click', event => {
     case 'easy': prepare('facil'); break;
     case 'medium': prepare('medio'); break;
     case 'advanced': prepare('avancado'); break;
-    case 'inspection-hint': vm.inspectionHints = Math.min(3, (vm.inspectionHints ?? 0) + 1); render(); break;
-    case 'medium-query': if (vm.medium) setSql(inspectionContent(vm.mode).tasks[vm.medium.index].sql); break;
-    case 'medium-write': mediumWrite('current'); break;
-    case 'medium-insert': mediumWrite('insert'); break;
-    case 'medium-update': mediumWrite('update'); break;
-    case 'medium-delete': mediumWrite('delete'); break;
-    case 'medium-record': {
-      const table = TABLES.find(t => t.name === target.dataset.table);
-      if (table && vm.medium) setSql(`SELECT * FROM ${table.name} WHERE viajante_id = ${inspectionContent(vm.mode).travelers[vm.medium.index].id};`);
+    case 'desk-tab': {
+      const tab = target.dataset.tab;
+      if (tab === 'terminal' || tab === 'schema' || tab === 'history' || (tab === 'rules' && isInspection(vm.mode))) {
+        vm.deskTab = tab;
+        render();
+      }
       break;
     }
     case 'begin': void begin(); break;
     case 'restart': if(!vm.session.tick())vm.session.finish(); syncCampaign(); prepare(vm.mode); break;
     case 'advance': advance(); break;
-    case 'hint': vm.tutorial.revealHint(); render(); break;
-    case 'tutorial-example': setSql(vm.tutorial.step.example); break;
-    case 'tutorial-correction': setSql(correctionSql(vm.tutorial.step)); break;
     case 'previous': vm.selectedTraveler = Math.max(0, vm.selectedTraveler - 1); render(); break;
     case 'next': vm.selectedTraveler = Math.min(2, vm.selectedTraveler + 1); render(); break;
-    case 'example': { const example = EXAMPLES[Number(target.dataset.index)]; if (example) setSql(example.sql); break; }
     case 'history': { const entry = vm.history[Number(target.dataset.index)]; if (entry) setSql(entry.sql); break; }
-    case 'table': { const table = TABLES.find(t => t.name === target.dataset.table); if (table) setSql(`SELECT * FROM ${table.name}\nLIMIT 20;`); break; }
   }
 });
 document.querySelector('#cancelar-reinicio')!.addEventListener('click',()=>document.querySelector<HTMLDialogElement>('#reiniciar-campanha')!.close());

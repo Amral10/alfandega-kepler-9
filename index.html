@@ -3,27 +3,52 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0b151c" />
+    <meta name="theme-color" content="#171f3b" />
     <meta name="description" content="Aprenda SQL no posto de fiscalização espacial Alfândega Kepler-9." />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Alfândega Kepler-9 · Posto de fiscalização</title>
+    <link rel="icon" type="image/webp" href="/arte/missao-facil.webp" />
+    <title>Alfândega Kepler-9</title>
   </head>
   <body>
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
     <div id="app"></div>
     <dialog id="ajuda" aria-labelledby="titulo-ajuda">
-      <div class="dialog-heading"><span class="eyebrow">MANUAL DO OPERADOR</span><button id="fechar-ajuda" aria-label="Fechar ajuda">Fechar ×</button></div>
-      <h2 id="titulo-ajuda">Seu primeiro contato com o terminal</h2>
-      <p>SQL é a linguagem usada para conversar com um banco de dados. Escreva uma consulta e selecione <strong>Executar SQL</strong> para ver a resposta.</p>
-      <pre><code>SELECT nome, especie, destino
-FROM viajantes
-WHERE origem = 'Terra';</code></pre>
-      <p><code>SELECT</code> escolhe as colunas, <code>FROM</code> indica a tabela e <code>WHERE</code> filtra os registros.</p>
-      <p>Use <kbd>Ctrl</kbd> + <kbd>Enter</kbd> (ou <kbd>⌘</kbd> + <kbd>Enter</kbd>) no editor para executar. Cada execução exibe até 200 linhas, compartilhadas entre seus resultados. Consultas acima de 5 segundos são interrompidas.</p>
-      <p>Na demonstração você pode alterar os dados. Reiniciar restaura o banco original. Cancelar uma consulta preserva a última execução concluída. Seu progresso é salvo neste navegador; o relógio continua correndo ao sair ou recarregar.</p>
-      <p>O nível fácil ensina a criar e consultar um banco vazio usando dicas graduais e o glossário do terminal. A demonstração permanece disponível para explorar um banco pronto. O nível médio já permite fiscalizar viajantes, registrar rascunhos por SQL e confirmar decisões. Os cadastros são somente leitura; apenas rascunhos do viajante atual podem ser alterados. O nível avançado exige junções, agrupamentos e distinção. O resumo da campanha reúne seus resultados.</p>
+      <div class="dialog-heading">
+        <h2 id="titulo-ajuda">Manual do operador</h2>
+        <button id="fechar-ajuda">Fechar</button>
+      </div>
+      <div class="manual-copy">
+        <fieldset class="manual-topics">
+          <legend class="sr-only">Seção do manual</legend>
+          <label><input type="radio" name="manual-topic" id="manual-start" checked /> Primeiros passos</label>
+          <label><input type="radio" name="manual-topic" id="manual-sql" /> Consultas SQL</label>
+          <label><input type="radio" name="manual-topic" id="manual-verdict" /> Vereditos</label>
+        </fieldset>
+        <section data-topic="start">
+          <h3>Seu primeiro turno</h3>
+          <p>Escolha um nível ou teste o terminal na demonstração. O cronômetro começa ao assumir o posto.</p>
+          <p>O progresso é salvo neste navegador. O relógio continua correndo ao fechar ou recarregar a página.</p>
+        </section>
+        <section data-topic="sql">
+          <h3>Use o terminal</h3>
+          <p>Escreva seu comando e selecione <strong>Executar SQL</strong> ou use <kbd>Ctrl</kbd> + <kbd>Enter</kbd> (<kbd>⌘</kbd> no Mac).</p>
+          <p>O esquema mostra as tabelas e seus campos. O histórico reúne suas próprias consultas.</p>
+          <p>Cada execução pode exibir até 200 linhas e é interrompida se passar de cinco segundos.</p>
+        </section>
+        <section data-topic="verdict">
+          <h3>Confirme seu veredito</h3>
+          <p>No médio e no avançado, confira a ficha e o regulamento. Registre um rascunho em SQL e confirme quando estiver pronto.</p>
+          <p>O posto só aceita um rascunho por confirmação. A decisão confirmada fica protegida e a fila avança.</p>
+        </section>
+      </div>
     </dialog>
-    <dialog id="reiniciar-campanha" aria-labelledby="titulo-reinicio"><h2 id="titulo-reinicio">Reiniciar toda a campanha?</h2><p>Isso encerra o turno e apaga os bancos salvos, os resultados e a conclusão dos três níveis neste navegador.</p><div class="hero-actions"><button class="secondary" id="cancelar-reinicio">Manter meu progresso</button><button class="primary" id="confirmar-reinicio">Apagar e começar de novo</button></div></dialog>
+    <dialog id="reiniciar-campanha" aria-labelledby="titulo-reinicio">
+      <h2 id="titulo-reinicio">Reiniciar toda a campanha?</h2>
+      <p>Isso encerra o turno e apaga os bancos salvos, os resultados e a conclusão dos três níveis neste navegador.</p>
+      <div class="actions">
+        <button class="secondary" id="cancelar-reinicio">Manter meu progresso</button>
+        <button class="primary" id="confirmar-reinicio">Apagar e começar de novo</button>
+      </div>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
