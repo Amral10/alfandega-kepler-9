@@ -15,7 +15,7 @@ function schemaGraph(): string {
   const { width, height, cardWidth, titleHeight, rowHeight } = graph;
   const paths = TABLES.filter(table => table.travelerReference).map(({ name }) =>
     `<path data-link="${name}" d="${graphLink(name)}" marker-end="url(#schema-arrow)"/>`).join('');
-  return `<p class="small muted" id="schema-legend">Arraste pelo nome da tabela ou selecione o nome e use as setas do teclado. Para ampliar ou reduzir, use + e − ou Ctrl / ⌘ com a roda do mouse. PK = chave primária · FK = chave estrangeira.</p>
+  return `<p class="small muted" id="schema-legend">Arraste pelo nome da tabela. Segure perto de uma borda para continuar movendo. Pelo teclado, selecione o nome e use as setas. Para ampliar ou reduzir, use + e − ou Ctrl / ⌘ com a roda do mouse. PK = chave primária · FK = chave estrangeira.</p>
     <div class="graph-controls" role="group" aria-label="Controles do grafo">
       <button type="button" data-zoom="out" aria-label="Diminuir zoom">−</button>
       <output aria-label="Zoom atual">100%</output>

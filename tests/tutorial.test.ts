@@ -5,7 +5,7 @@ import initSqlJs, { type SqlJsStatic } from 'sql.js';
 import { SqlEngine } from '../src/sql/engine';
 import { TUTORIAL_STEPS } from '../src/content/tutorial';
 import { SCHEMA_SQL, TABLES } from '../src/content/schema';
-import { graphLink } from '../src/ui/schema-graph';
+import { expandGraphBounds, graphLink } from '../src/ui/schema-graph';
 import { demo } from '../src/content/demo';
 import { TutorialProgress } from '../src/game/tutorial';
 import { Session, LEVELS } from '../src/game/session';
@@ -172,6 +172,13 @@ test('interface libera fácil, inclui glossário e libera médio e avançado', (
   assert.equal(split.match(/marker-end="url\(#schema-arrow\)"/g)?.length, 6);
   vm.deskLayout = 'stacked';
   assert.doesNotMatch(renderView(vm), /console-panes side-by-side/);
+});
+
+test('o grafo se expande além de todas as bordas originais', () => {
+  const initial = { left: 0, top: 0, right: 704, bottom: 598 };
+  const expanded = expandGraphBounds(initial, { left: -320, top: -62, right: 1150, bottom: 905 });
+  assert.deepEqual(expanded, { left: -320, top: -62, right: 1150, bottom: 905 });
+  assert.deepEqual(expandGraphBounds(expanded, initial), expanded);
 });
 
 test('as conexões do grafo acompanham a movimentação das duas tabelas', () => {
