@@ -7,9 +7,9 @@ export const robot = () => `<img src="${art('robo')}" alt="" width="320" height=
 export const back = (action: 'home' | 'levels') =>
   `<button class="secondary back" data-action="${action}">← Voltar</button>`;
 
-export function briefing(vm: ViewModel, title: string, mission: string, details: string): string {
+export function briefing(vm: ViewModel, title: string, mission: string, details: string, backAction: 'home' | 'levels' = 'levels'): string {
   return `<main id="conteudo" tabindex="-1" class="briefing scene-page">
-    ${back('levels')}
+    ${back(backAction)}
     <section class="radio">
       <div class="radio-portrait">${robot()}</div>
       <div class="radio-copy">

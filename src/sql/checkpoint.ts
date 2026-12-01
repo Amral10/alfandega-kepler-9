@@ -15,9 +15,10 @@ export function validateDatabase(SQL:SqlJsStatic,bytes:Uint8Array,mode:BankMode,
     if(db.exec('PRAGMA quick_check')[0]?.values[0][0]!=='ok')throw new Error('Banco salvo corrompido.');
     if(!isInspection(mode))return;
     if(!state||state.level!==mode||state.index!==state.receipts.length)throw new Error('Estado e banco de níveis diferentes.');
+    const content=inspectionContent(mode,state.day);
     const expected=new SQL.Database();
     try {
-      inspectionContent(mode).seed(expected);
+      content.seed(expected);
       const schema="SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY name";
       if(JSON.stringify(db.exec(schema))!==JSON.stringify(expected.exec(schema)))throw new Error('Esquema oficial salvo incompatível.');
       for(const table of ['viajantes','documentos','vistos','analises_biologicas','exames','viagens','restricoes']) {
@@ -28,7 +29,7 @@ export function validateDatabase(SQL:SqlJsStatic,bytes:Uint8Array,mode:BankMode,
     const rows=verdictRows(db);
     const finals=rows.filter(r=>r[5]===1);
     if(finals.length!==state.receipts.length||state.receipts.some(r=>!finals.some(v=>v[1]===r.travelerId&&v[2]===(r.approved?1:0)&&v[3]===r.reason)))throw new Error('Histórico salvo inconsistente.');
-    const current=inspectionContent(mode).travelers[state.index]?.id??-1;
+    const current=content.travelers[state.index]?.id??-1;
     if(JSON.stringify(draftsFor(db,current))!==JSON.stringify(state.drafts)||rows.some(r=>r[5]===0&&r[1]!==current))throw new Error('Rascunhos salvos inconsistentes.');
   } finally {db.close();}
 }

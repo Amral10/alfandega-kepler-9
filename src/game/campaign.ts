@@ -11,7 +11,7 @@ export interface LevelResult {
 export interface CampaignProgress { completed: LevelId[]; results: Partial<Record<LevelId,LevelResult>> }
 export function newCampaign(): CampaignProgress { return {completed:[],results:{}}; }
 export function recordLevel(campaign: CampaignProgress,mode: BankMode,session: Session,tutorial: TutorialProgress,inspection?: MediumState): void {
-  if(mode==='demo'||session.phase!=='encerrada'||session.endedAt===null||!session.reason)return;
+  if(mode==='demo'||mode==='infinito'||session.phase!=='encerrada'||session.endedAt===null||!session.reason)return;
   const completed=session.reason==='concluido';
   if(completed&&!campaign.completed.includes(mode))campaign.completed.push(mode);
   const totals=inspection?mediumTotals(inspection):{points:0,correct:0,errors:0,pending:0};

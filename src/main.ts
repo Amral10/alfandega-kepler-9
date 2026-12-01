@@ -1,10 +1,10 @@
 import { SchemaGraph } from './ui/schema-graph';
 import { newCampaign, recordLevel } from './game/campaign';
-import { readProgress, writeProgress, clearProgress, encodeBytes, checkpointFromSave, type SavedGame, type StoragePort } from './game/persistence';
+import { INFINITE_SAVE_KEY, readProgress, writeProgress, clearProgress, encodeBytes, checkpointFromSave, type SavedGame, type StoragePort } from './game/persistence';
 import './style.css';
 import { inspectionContent, isInspection } from './content/inspection';
 import { canConfirmMedium } from './game/medium';
-import { formatTime, LEVELS, Session } from './game/session';
+import { durationFor, formatTime, Session } from './game/session';
 import { TutorialProgress } from './game/tutorial';
 import type { BankMode } from './game/types';
 import { SqlClient } from './sql/client';
@@ -24,6 +24,7 @@ const vm: ViewModel = {
 let restoring=true;
 let preserveInvalidSave=false;
 let lastGame:SavedGame|null=null;
+let infiniteGame:SavedGame|null=null;
 let storage:StoragePort|null=null;
 try { storage=window.localStorage; } catch { vm.notice='Armazenamento bloqueado: a partida funciona, mas o progresso não pode ser salvo neste navegador.'; }
 function syncCampaign():void {
@@ -47,32 +48,117 @@ function captureGame():SavedGame|null {
     history:vm.history.map(h=>({...h,sql:h.sql.slice(0,20000),detail:h.detail.slice(0,2000)})),attempts:vm.attempts,successes:vm.successes};
 }
 function saveNow():void {
-  if(restoring||preserveInvalidSave||!storage)return;
-  lastGame=captureGame();
-  const message=writeProgress(storage,{campaign:vm.campaign!,game:lastGame,savedAt:Date.now()});
-  if(message)vm.notice=message;
+  if (restoring) return;
+  if (vm.mode === 'infinito') {
+    const game = captureGame();
+    if (!game) return;
+    lastGame = infiniteGame = game;
+    const message = storage && writeProgress(storage,
+      { campaign: newCampaign(), game, savedAt: Date.now() }, INFINITE_SAVE_KEY);
+    if (message) vm.notice = message;
+    return;
+  }
+  if (preserveInvalidSave || !storage) return;
+  lastGame = captureGame();
+  const message = writeProgress(storage, { campaign: vm.campaign!, game: lastGame, savedAt: Date.now() });
+  if (message) vm.notice = message;
 }
+
+async function restoreGame(game: SavedGame): Promise<boolean> {
+  await sql.restore(checkpointFromSave(game));
+  vm.mode = game.mode;
+  vm.session = Session.restore(game.session);
+  vm.tutorial = TutorialProgress.restore(game.tutorial);
+  vm.medium = sql.mediumState;
+  vm.infiniteDay = vm.medium?.day;
+  vm.sql = game.sql;
+  vm.selectedTraveler = game.selectedTraveler;
+  vm.history = game.history;
+  vm.attempts = game.attempts;
+  vm.successes = game.successes;
+  vm.result = null;
+  vm.error = '';
+  const expired = vm.session.tick();
+  vm.screen = expired ? 'resultado' : game.screen;
+  lastGame = game;
+  return expired;
+}
+
 async function initialize():Promise<void> {
   try {
-    const loaded=storage?readProgress(storage):{kind:'none' as const};
-    if(loaded.kind==='error'){vm.notice=loaded.message;preserveInvalidSave=true;return;}
-    if(loaded.kind==='none')return;
-    vm.campaign=loaded.data.campaign;
-    const g=loaded.data.game;
-    if(!g){vm.notice='Resultados da campanha restaurados.';return;}
-    vm.loading=true;render();
-    await sql.restore(checkpointFromSave(g));
-    vm.mode=g.mode;vm.session=Session.restore(g.session);vm.tutorial=TutorialProgress.restore(g.tutorial);
-    vm.medium=sql.mediumState;vm.sql=g.sql;vm.selectedTraveler=g.selectedTraveler;
-    vm.history=g.history;vm.attempts=g.attempts;vm.successes=g.successes;vm.result=null;
-    const expired=vm.session.tick();vm.screen=expired?'resultado':g.screen;
-    vm.notice=expired?'Seu prazo terminou enquanto a página estava fechada. O turno foi encerrado com os vereditos já confirmados.':'Partida restaurada. O tempo continuou correndo; o último checkpoint concluído foi recuperado.';
-    lastGame=g;
+    if (!storage) return;
+    const loaded = readProgress(storage);
+    const endless = readProgress(storage, Date.now(), INFINITE_SAVE_KEY);
+    if (endless.kind === 'ok') infiniteGame = endless.data.game;
+    if (loaded.kind === 'ok') vm.campaign = loaded.data.campaign;
+    if (loaded.kind === 'error') {
+      vm.notice = loaded.message;
+      preserveInvalidSave = true;
+    }
+    const activeInfinite = endless.kind === 'ok' && infiniteGame &&
+      (infiniteGame.screen === 'posto' || infiniteGame.screen === 'resultado') &&
+      (loaded.kind !== 'ok' || endless.data.savedAt >= loaded.data.savedAt);
+    let game = activeInfinite ? infiniteGame : loaded.kind === 'ok' ? loaded.data.game : null;
+    if (game?.mode === 'infinito') {
+      try {
+        vm.loading = true;
+        const expired = await restoreGame(game);
+        vm.notice = expired ? 'O tempo do último dia terminou. Veja o resultado e abra o próximo dia.' : 'Modo Infinito restaurado.';
+        return;
+      } catch {
+        sql.dispose();
+        vm.notice = 'O último dia do Modo Infinito não pôde ser restaurado.';
+        infiniteGame = null;
+        game = loaded.kind === 'ok' ? loaded.data.game : null;
+      }
+    }
+    if (!game) return;
+    vm.loading = true;
+    const expired = await restoreGame(game);
+    vm.notice = expired ? 'Seu prazo terminou enquanto a página estava fechada.' : 'Partida restaurada.';
   } catch {
-    sql.dispose();vm.mode='demo';vm.session=new Session();vm.tutorial=new TutorialProgress();vm.medium=undefined;vm.screen='inicio';
-    vm.notice='Não foi possível restaurar o banco salvo. Ele foi preservado; inicie outra partida ou reinicie a campanha.';preserveInvalidSave=true;
-  } finally {restoring=false;vm.loading=false;render(true);}
+    sql.dispose();
+    vm.mode = 'demo';
+    vm.session = new Session();
+    vm.medium = undefined;
+    vm.screen = 'inicio';
+    vm.notice = 'Não foi possível restaurar o banco salvo. Ele foi preservado.';
+    preserveInvalidSave = true;
+  } finally {
+    restoring = false;
+    vm.loading = false;
+    render(true);
+  }
 }
+
+function prepareInfinite(day: number): void {
+  vm.infiniteDay = { day, seed: crypto.getRandomValues(new Uint32Array(1))[0] };
+  prepare('infinito');
+}
+
+async function openInfinite(): Promise<void> {
+  if (!infiniteGame) {
+    prepareInfinite(1);
+    return;
+  }
+  saveNow();
+  vm.loading = true;
+  try {
+    await restoreGame(infiniteGame);
+    vm.screen = vm.session.phase === 'em-andamento' ? 'posto' : 'resultado';
+    vm.deskTab = 'terminal';
+    vm.deskSecondary = null;
+  } catch {
+    vm.notice = 'Não foi possível restaurar o dia salvo. Abra um novo turno para continuar.';
+    const day = infiniteGame.checkpoint.medium?.day?.day ?? 1;
+    vm.loading = false;
+    prepareInfinite(day);
+  } finally {
+    vm.loading = false;
+    render(true);
+  }
+}
+
 function resetCampaign():void {
   if(vm.busy||vm.loading)return;
   sql.dispose();lastGame=null;preserveInvalidSave=false;
@@ -136,10 +222,10 @@ async function begin(): Promise<void> {
   vm.error = '';
   render();
   try {
-    await sql.reset(vm.mode);
-    preserveInvalidSave=false;
+    await sql.reset(vm.mode, vm.infiniteDay);
+    if (vm.mode !== 'infinito') preserveInvalidSave = false;
     vm.tutorial = new TutorialProgress();
-    vm.session = new Session(vm.mode === 'demo' ? undefined : LEVELS.find(level => level.id === vm.mode)!.durationSeconds);
+    vm.session = new Session(durationFor(vm.mode));
     vm.medium = sql.mediumState;
     vm.session.start();
     vm.screen = 'posto';
@@ -196,7 +282,8 @@ async function execute(): Promise<void> {
 function prepare(mode: BankMode): void {
   if (vm.session.phase === 'em-andamento') { finish(); return; }
   vm.mode = mode;
-  vm.session = new Session(mode === 'demo' ? undefined : LEVELS.find(level => level.id === mode)!.durationSeconds);
+  if (mode !== 'infinito') vm.infiniteDay = undefined;
+  vm.session = new Session(durationFor(mode));
   vm.medium = undefined;
   vm.tutorial = new TutorialProgress();
   vm.error = '';
@@ -219,14 +306,15 @@ function advance(): void {
 async function confirmVerdict(): Promise<void> {
   if (!isInspection(vm.mode) || vm.busy || !canConfirmMedium(vm.medium) || vm.session.phase !== 'em-andamento') return;
   if (vm.session.tick()) { vm.screen = 'resultado'; render(true); return; }
-  const traveler = inspectionContent(vm.mode).travelers[vm.medium!.index];
+  const traveler = inspectionContent(vm.mode, vm.infiniteDay).travelers[vm.medium!.index];
   const deadline = vm.session.startedAt! + vm.session.durationSeconds * 1000;
   vm.busy = true; vm.error = ''; render();
   try {
     vm.medium = await sql.confirm(traveler.id, deadline);
-    vm.session.addBonusSeconds(60);
-    if (vm.medium.index === inspectionContent(vm.mode).travelers.length) {
-      vm.session.finish('concluido'); if (vm.mode === 'avancado') vm.advancedCompleted = true; else vm.mediumCompleted = true; vm.screen = 'resultado';
+    if (vm.mode !== 'infinito') vm.session.addBonusSeconds(60);
+    if (vm.medium.index === inspectionContent(vm.mode, vm.infiniteDay).travelers.length) {
+      vm.session.finish('concluido');
+      vm.screen = 'resultado';
     } else if (vm.session.tick()) vm.screen = 'resultado';
     else {
       vm.sql = '';
@@ -279,6 +367,13 @@ root.addEventListener('click', event => {
     case 'campaign': navigate('campanha'); break;
     case 'reset-campaign': document.querySelector<HTMLDialogElement>('#reiniciar-campanha')!.showModal(); break;
     case 'dismiss-notice': vm.notice='';render();break;
+    case 'infinite': void openInfinite(); break;
+    case 'next-day':
+      if (vm.mode === 'infinito' && vm.session.phase === 'encerrada' && vm.infiniteDay) {
+        prepareInfinite(vm.infiniteDay.day + 1);
+        void begin();
+      }
+      break;
     case 'demo': prepare('demo'); break;
     case 'easy': prepare('facil'); break;
     case 'medium': prepare('medio'); break;
@@ -311,7 +406,13 @@ root.addEventListener('click', event => {
       break;
     }
     case 'begin': void begin(); break;
-    case 'restart': if(!vm.session.tick())vm.session.finish(); syncCampaign(); prepare(vm.mode); break;
+    case 'restart':
+      if (vm.mode !== 'infinito') {
+        if (!vm.session.tick()) vm.session.finish();
+        syncCampaign();
+        prepare(vm.mode);
+      }
+      break;
     case 'advance': advance(); break;
     case 'previous': vm.selectedTraveler = Math.max(0, vm.selectedTraveler - 1); render(); break;
     case 'next': vm.selectedTraveler = Math.min(2, vm.selectedTraveler + 1); render(); break;

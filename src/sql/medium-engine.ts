@@ -1,7 +1,8 @@
 import { checkDatabaseSize } from './checkpoint';
 import type { SqlJsStatic, Statement } from 'sql.js';
 import { inspectionContent, type InspectionLevel } from '../content/inspection';
-import { assessAdvanced } from '../game/advanced-evaluation';
+import { INFINITE_DATE } from '../content/infinite';
+import { assessAdvanced, assessInspection } from '../game/advanced-evaluation';
 import { canConfirmMedium, createMediumState, type MediumState } from '../game/medium';
 import { assessMedium } from '../game/medium-evaluation';
 import { MAX_ROWS, MAX_SQL_LENGTH, MAX_STATEMENTS, type Cell, type QueryResult } from './protocol';
@@ -14,14 +15,16 @@ const QUERY_FEATURES = ['SELECT', 'WHERE', 'AS', 'AND', 'OR', 'NOT', 'ORDER BY',
 export class MediumEngine {
   private snapshot: Uint8Array;
   private state: MediumState;
+  private readonly content: ReturnType<typeof inspectionContent>;
   constructor(private readonly SQL: SqlJsStatic, snapshot?: Uint8Array, state?: MediumState, private readonly level: InspectionLevel = 'medio') {
     if (state && state.level !== level) throw new Error('O estado salvo pertence a outro nível.');
     if (snapshot && !state) throw new Error('O checkpoint de fiscalização precisa do estado do turno.');
     this.state = structuredClone(state ?? createMediumState(level));
+    this.content = inspectionContent(level, this.state.day);
     if (snapshot) this.snapshot = snapshot.slice();
     else {
       const db = new SQL.Database();
-      try { inspectionContent(level).seed(db); this.snapshot = db.export(); } finally { db.close(); }
+      try { this.content.seed(db); this.snapshot = db.export(); } finally { db.close(); }
     }
   }
   export(): Uint8Array { return this.snapshot.slice(); }
@@ -30,7 +33,7 @@ export class MediumEngine {
   execute(sql: string): QueryResult {
     if (!sql.trim()) throw new Error('Escreva uma consulta antes de executar.');
     if (sql.length > MAX_SQL_LENGTH) throw new Error(`Use no máximo ${MAX_SQL_LENGTH} caracteres por execução.`);
-    const current = inspectionContent(this.level).travelers[this.state.index];
+    const current = this.content.travelers[this.state.index];
     if (!current) throw new Error('A fila já foi encerrada.');
     const start = performance.now();
     const reader = new this.SQL.Database(this.snapshot);
@@ -40,7 +43,7 @@ export class MediumEngine {
     const budget = { remaining: MAX_ROWS };
     const tables: QueryResult['tables'] = [];
     const writes = new Set<string>();
-    const task = inspectionContent(this.level).tasks[state.index];
+    const task = this.content.tasks[state.index];
     let changes = 0;
     let statementCount = 0;
     try {
@@ -60,7 +63,7 @@ export class MediumEngine {
             for (const feature of QUERY_FEATURES) {
               if (hasSqlFeature(words, feature) && !state.learned.includes(feature)) state.learned.push(feature);
             }
-            if (!state.investigated) {
+            if (task && !state.investigated) {
               const expected = (reader.exec(task.sql)[0]?.values ?? []) as Cell[][];
               if (equivalentResult(table, expected) && task.required.every(feature => hasSqlFeature(words, feature))) {
                 state.investigated = true;
@@ -122,7 +125,7 @@ export class MediumEngine {
     // Idempotência: repetir a confirmação antiga não confirma o próximo viajante.
     if (this.state.receipts.some(r => r.travelerId === travelerId)) return this.exportState();
     if (!Number.isFinite(deadline) || now >= deadline) throw new Error('O tempo do turno terminou. Não é possível confirmar.');
-    const current = inspectionContent(this.level).travelers[this.state.index];
+    const current = this.content.travelers[this.state.index];
     if (!current || current.id !== travelerId) throw new Error('Esse viajante não está em atendimento.');
     if (!canConfirmMedium(this.state)) throw new Error('Conclua e mantenha exatamente um rascunho de veredito antes de confirmar.');
     const db = new this.SQL.Database(this.snapshot);
@@ -130,7 +133,9 @@ export class MediumEngine {
       db.run('PRAGMA foreign_keys = ON');
       const drafts = draftsFor(db, travelerId);
       if (drafts.length !== 1) throw new Error('É necessário exatamente um rascunho válido.');
-      const receipt = (this.level === 'avancado' ? assessAdvanced : assessMedium)(db, this.state.index, drafts[0]);
+      const receipt = this.level === 'infinito'
+        ? assessInspection(db, current, drafts[0], INFINITE_DATE)
+        : (this.level === 'avancado' ? assessAdvanced : assessMedium)(db, this.state.index, drafts[0]);
       db.run('UPDATE vereditos SET confirmado=1 WHERE id=? AND viajante_id=? AND confirmado=0', [drafts[0].id, travelerId]);
       const state = this.exportState();
       state.receipts.push(receipt); state.index++;

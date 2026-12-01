@@ -1,3 +1,4 @@
+import { isInspection } from '../content/inspection';
 import { checkDatabaseSize, validateDatabase } from './checkpoint';
 import { collectStatement } from './results';
 import { MediumEngine } from './medium-engine';
@@ -15,7 +16,7 @@ export class SqlEngine {
   private medium?: MediumEngine;
 
   constructor(private readonly SQL: SqlJsStatic, snapshot?: Uint8Array, private readonly mode: BankMode = 'demo', mediumState?: MediumState) {
-    if (mode === 'medio' || mode === 'avancado') { this.medium = new MediumEngine(SQL, snapshot, mediumState, mode); if(snapshot)validateDatabase(SQL,snapshot,mode,mediumState); return; }
+    if (isInspection(mode)) { this.medium = new MediumEngine(SQL, snapshot, mediumState, mode); if(snapshot)validateDatabase(SQL,snapshot,mode,mediumState); return; }
     if (snapshot) {
       validateDatabase(SQL,snapshot,mode);
       this.snapshot = snapshot.slice();

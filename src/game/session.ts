@@ -1,4 +1,5 @@
-import type { EndReason, LevelConfig, Phase } from './types';
+import { INFINITE_DURATION_SECONDS } from '../content/infinite';
+import type { BankMode, EndReason, LevelConfig, Phase } from './types';
 
 export const LEVELS: readonly LevelConfig[] = [
   { id: 'facil', title: 'Construir o sistema', durationSeconds: 1200, available: true },
@@ -6,6 +7,11 @@ export const LEVELS: readonly LevelConfig[] = [
   { id: 'avancado', title: 'Cruzar evidências', durationSeconds: 1200, available: true },
 ];
 export const DEMO_DURATION_SECONDS = 600;
+
+export function durationFor(mode: BankMode): number {
+  if (mode === 'infinito') return INFINITE_DURATION_SECONDS;
+  return LEVELS.find(level => level.id === mode)?.durationSeconds ?? DEMO_DURATION_SECONDS;
+}
 
 export class Session {
   phase: Phase = 'apresentacao';

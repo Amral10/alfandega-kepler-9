@@ -46,6 +46,12 @@ No posto, selecione **Abrir segundo painel** para consultar outra aba enquanto t
 
 Use **Ctrl + Enter** ou **⌘ + Enter** no editor para executar. Na demonstração, a escrita no banco está liberada: alterar dados não produz pontuação nem vereditos avaliados. As fichas laterais apresentam o cenário original; os resultados SQL mostram o estado atual do banco.
 
+## Modo Infinito
+
+Abra **Modo Infinito** no menu principal para jogar fora da campanha. Cada dia tem **sete viajantes** e **dez minutos**, contados a partir da abertura do posto. A fila é embaralhada e contém quatro casos regulares e três irregulares de categorias distintas. Documentos, vistos, análises, exames e histórico variam entre os dias. Cada fila usa sete retratos diferentes, sorteados entre doze ilustrações.
+
+O dia termina quando todos os vereditos forem confirmados, quando o tempo acabar ou quando você encerrar o turno. O resumo mostra acertos, erros e pendências. **Iniciar dia seguinte** abre um novo banco, com nova fila e cronômetro completo. O Modo Infinito salva o dia e o banco em uma chave separada neste navegador. Ao recarregar durante o turno, a fila permanece a mesma e o relógio continua correndo.
+
 ## Como concluir o nível fácil
 
 1. Consulte o catálogo e confira que o banco não tem tabelas de usuário.

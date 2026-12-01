@@ -1,7 +1,7 @@
 export type LevelId = 'facil' | 'medio' | 'avancado';
 export type Phase = 'apresentacao' | 'em-andamento' | 'encerrada';
 export type EndReason = 'manual' | 'tempo' | 'concluido';
-export type BankMode = 'demo' | 'facil' | 'medio' | 'avancado';
+export type BankMode = 'demo' | LevelId | 'infinito';
 export type VerdictReason = 'regular' | 'identidade' | 'visto' | 'biologia' | 'exame' | 'historico';
 
 export interface LevelConfig {

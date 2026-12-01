@@ -9,6 +9,7 @@ import { art, back, briefing, report, robot } from './scenes';
 import { tutorialPanel, tutorialPresentation, tutorialReference, tutorialSummary } from './tutorial-view';
 import type { TutorialProgress } from '../game/tutorial';
 import type { BankMode, Traveler } from '../game/types';
+import type { InfiniteDay } from '../content/infinite';
 import { demo } from '../content/demo';
 import { TUTORIAL_STEPS } from '../content/tutorial';
 import { formatTime, LEVELS, Session } from '../game/session';
@@ -36,6 +37,7 @@ export interface ViewModel {
   campaign?: CampaignProgress;
   notice?: string;
   mode: BankMode;
+  infiniteDay?: InfiniteDay;
   tutorial: TutorialProgress;
   easyCompleted: boolean;
   mediumCompleted?: boolean;
@@ -66,6 +68,7 @@ function home(vm: ViewModel): string {
       <h1><span>Alfândega</span><strong>Kepler-9</strong></h1>
       <button class="primary play" data-action="levels" ${vm.loading ? 'disabled' : ''}>Jogar</button>
       <nav class="actions" aria-label="Menu principal">
+        <button class="secondary" data-action="infinite" ${vm.loading ? 'disabled' : ''}>Modo Infinito</button>
         <button class="text-button" data-action="campaign">Campanha</button>
         <button class="text-button" data-action="help">Manual</button>
       </nav>
@@ -211,12 +214,13 @@ function deskConsole(vm: ViewModel): string {
 
 function desk(vm: ViewModel): string {
   const inspection = isInspection(vm.mode);
-  const travelers = inspection ? inspectionContent(vm.mode).travelers : demo.travelers;
+  const travelers: readonly (Traveler & { portrait?: string })[] = inspection ? inspectionContent(vm.mode, vm.infiniteDay).travelers : demo.travelers;
   const index = inspection ? vm.medium?.index ?? 0 : vm.selectedTraveler;
   const traveler = travelers[index];
   const training = vm.mode === 'facil';
-  const title = inspection ? 'Fiscalização' : training ? 'Treinamento' : 'Demonstração';
-  const progress = inspection ? `Viajante ${index + 1} de ${travelers.length}`
+  const endless = vm.mode === 'infinito';
+  const title = endless ? 'Modo Infinito' : inspection ? 'Fiscalização' : training ? 'Treinamento' : 'Demonstração';
+  const progress = inspection ? `${endless ? `Dia ${vm.infiniteDay!.day} · ` : ''}Viajante ${index + 1} de ${travelers.length}`
     : training ? `Etapa ${vm.tutorial.position + 1} de ${TUTORIAL_STEPS.length}` : '';
   return `<main id="conteudo" tabindex="-1" class="desk${training ? ' training-desk' : ''}">
     <header class="desk-heading">
@@ -227,11 +231,12 @@ function desk(vm: ViewModel): string {
         <details class="shift-menu"><summary>Turno</summary>
           <div class="shift-options">
             <button class="text-button" data-action="help">Manual</button>
-            <button class="text-button" data-action="restart" ${vm.busy ? 'disabled' : ''}>Reiniciar</button>
+            ${endless ? '' : `<button class="text-button" data-action="restart" ${vm.busy ? 'disabled' : ''}>Reiniciar</button>`}
             <button class="text-button" data-action="finish">Encerrar turno</button>
             <p class="small muted">Sair do posto encerra o turno.</p>
             <button class="text-button" data-action="levels">Níveis</button>
-            <button class="text-button" data-action="campaign">Campanha</button>
+            <button class="secondary" data-action="infinite" ${vm.loading ? 'disabled' : ''}>Modo Infinito</button>
+        <button class="text-button" data-action="campaign">Campanha</button>
             <button class="text-button" data-action="home">Menu principal</button>
           </div>
         </details>
@@ -240,7 +245,7 @@ function desk(vm: ViewModel): string {
     <div class="workspace">
       <aside class="traveler-column">
         <div class="booth" aria-hidden="true">${inspection && traveler
-          ? `<img src="${art(portraits[traveler.nome] ?? 'oryn')}" alt="" width="320" height="320">` : robot()}</div>
+          ? `<img src="${art(traveler.portrait ?? portraits[traveler.nome] ?? 'oryn')}" alt="" width="320" height="320">` : robot()}</div>
         ${training ? tutorialPanel(vm) : inspection ? mediumPanel(vm) : ''}
         ${traveler ? travelerCard(vm, traveler, travelers.length) : ''}
         ${inspection ? `<details class="queue"><summary>Fila do turno</summary>

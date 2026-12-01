@@ -1,3 +1,4 @@
+import type { InfiniteDay } from '../content/infinite';
 import type { Verdict, VerdictReason } from './types';
 import { inspectionContent, type InspectionLevel } from '../content/inspection';
 export interface MediumReceipt {
@@ -7,6 +8,7 @@ export interface MediumReceipt {
 }
 export interface MediumState {
   level: InspectionLevel;
+  day?: InfiniteDay;
   index: number;
   investigated: boolean;
   practice: 'insert' | 'update' | 'delete' | 'final-insert' | 'ready';
@@ -15,11 +17,11 @@ export interface MediumState {
   learned: string[];
   feedback: string;
 }
-export function createMediumState(level: InspectionLevel = 'medio'): MediumState {
-  return { level, index: 0, investigated: false, practice: 'insert', drafts: [], receipts: [], learned: [], feedback: 'Execute a investigação e prepare um rascunho antes de confirmar.' };
+export function createMediumState(level: InspectionLevel = 'medio', day?: InfiniteDay): MediumState {
+  return { level, ...(day ? { day } : {}), index: 0, investigated: false, practice: 'insert', drafts: [], receipts: [], learned: [], feedback: 'Execute a investigação e prepare um rascunho antes de confirmar.' };
 }
 export function canConfirmMedium(state?: MediumState): boolean {
-  return !!state && state.index < inspectionContent(state.level).travelers.length && state.drafts.length === 1;
+  return !!state && state.index < inspectionContent(state.level, state.day).travelers.length && state.drafts.length === 1;
 }
 export const MEDIUM_ALL_TARGETS = [
   'SELECT', 'WHERE', 'AS', 'AND', 'OR', 'NOT', 'ORDER BY', 'LIMIT', 'INSERT INTO', 'UPDATE', 'DELETE'
@@ -45,7 +47,7 @@ export function mediumTotals(state: MediumState) {
   return {
     correct,
     errors: state.receipts.length - correct,
-    pending: inspectionContent(state.level).travelers.length - state.receipts.length,
+    pending: inspectionContent(state.level, state.day).travelers.length - state.receipts.length,
     points
   };
 }

@@ -1,5 +1,6 @@
 import type { SqlCheckpoint } from './checkpoint';
-import type { MediumState } from '../game/medium';
+import type { InfiniteDay } from '../content/infinite';
+import { createMediumState, type MediumState } from '../game/medium';
 import type { BankMode } from '../game/types';
 import type { TutorialStepId } from '../content/tutorial';
 import { QUERY_TIMEOUT_MS, type QueryResult, type WorkerRequest, type WorkerResponse } from './protocol';
@@ -76,12 +77,12 @@ export class SqlClient {
     }
   }
 
-  async reset(mode: BankMode = 'demo'): Promise<void> {
+  async reset(mode: BankMode = 'demo', day?: InfiniteDay): Promise<void> {
     if (this.busy) throw new Error('Aguarde a operação atual terminar.');
     this.busy = true;
     this.mode = mode;
     this.snapshot = undefined;
-    this.medium = undefined;
+    this.medium = mode === 'infinito' ? createMediumState(mode, day) : undefined;
     try { await this.boot(); } finally { this.busy = false; }
   }
 
