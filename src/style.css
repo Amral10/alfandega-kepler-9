@@ -344,6 +344,18 @@ th { background: var(--mint); color: var(--ink); }
 .schema-panel > details { padding: .45rem .6rem; background: var(--screen); border-radius: .55rem; }
 .schema-fields .muted { font-size: .8em; }
 .desk-glossary { border-top: 1px solid var(--iris); padding-top: .6rem; }
+.graph-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; margin-bottom: .6rem; }
+.graph-controls button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: .4rem .65rem;
+  background: var(--screen);
+  border: 1px solid var(--iris);
+  border-radius: .6rem;
+  color: var(--mint);
+  font-size: .85rem;
+}
+.graph-controls output { min-width: 4ch; text-align: center; font-variant-numeric: tabular-nums; }
 .schema-viewport {
   max-height: 38rem;
   overflow: auto;
@@ -351,7 +363,9 @@ th { background: var(--mint); color: var(--ink); }
   border-radius: .65rem;
   background: var(--screen);
 }
+.schema-stage { overflow: clip; }
 .schema-canvas {
+  transform-origin: top left;
   position: relative;
   width: var(--graph-width);
   height: var(--graph-height);
@@ -371,13 +385,24 @@ th { background: var(--mint); color: var(--ink); }
 }
 .schema-node h3 {
   display: grid;
-  align-items: center;
   height: var(--card-title);
   margin: 0;
+}
+.schema-node h3 button {
+  width: 100%;
+  border: 0;
   padding-inline: .55rem;
+  color: var(--cream);
   background: var(--iris);
   font: 800 .83rem/1.1 var(--mono);
+  text-align: left;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
 }
+.schema-node h3 button:focus-visible { outline-offset: -3px; }
+.schema-node.is-dragging { z-index: 1; }
+.schema-node.is-dragging h3 button { cursor: grabbing; }
 .schema-node ul { list-style: none; padding: 0; }
 .schema-node li {
   height: var(--field-height);

@@ -1,3 +1,4 @@
+import { SchemaGraph } from './ui/schema-graph';
 import { newCampaign, recordLevel } from './game/campaign';
 import { readProgress, writeProgress, clearProgress, encodeBytes, checkpointFromSave, type SavedGame, type StoragePort } from './game/persistence';
 import './style.css';
@@ -13,6 +14,7 @@ import { availableDeskTabs, renderView, type DeskTab, type ViewModel, type Scree
 const root = document.querySelector<HTMLDivElement>('#app')!;
 const dialog = document.querySelector<HTMLDialogElement>('#ajuda')!;
 const sql = new SqlClient();
+const schemaGraph = new SchemaGraph();
 const vm: ViewModel = {
   screen: 'inicio', deskTab: 'terminal', deskSecondary: null, deskLayout: 'side', schemaView: 'list', campaign:newCampaign(), mode: 'demo', tutorial: new TutorialProgress(), easyCompleted: false, connected: false, session: new Session(), sql: '',
   selectedTraveler: 0, busy: false, loading: false, error: '', result: null,
@@ -90,7 +92,11 @@ function render(focusMain = false): void {
   const graphScroll = graph ? { left: graph.scrollLeft, top: graph.scrollTop } : null;
   root.innerHTML = renderView(vm);
   for (const id of openReferences) root.querySelector<HTMLDetailsElement>(`#${id}`)?.setAttribute('open', '');
-  if (graphScroll) root.querySelector('#schema-viewport')?.scrollTo(graphScroll);
+  const viewport = root.querySelector<HTMLElement>('#schema-viewport');
+  if (viewport) {
+    schemaGraph.mount(viewport);
+    if (graphScroll) viewport.scrollTo(graphScroll);
+  }
   if (focusMain) {
     document.querySelector<HTMLElement>('#conteudo')?.focus({ preventScroll: true });
     window.scrollTo(0, 0);

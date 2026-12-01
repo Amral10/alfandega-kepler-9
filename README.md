@@ -42,7 +42,7 @@ O build inclui JavaScript, CSS e o SQLite WebAssembly localmente, além do aviso
 - Resumo da campanha com objetivos SQL, acertos, erros e pendências; reinício por nível ou de toda a campanha.
 - Interface em português, navegação por teclado e layout adaptável.
 
-No posto, selecione **Abrir segundo painel** para consultar outra aba enquanto trabalha. Use **Disposição** para escolher a posição dos painéis. Em telas estreitas, eles são empilhados automaticamente. Na aba **Esquema**, alterne entre **Lista** e **Grafo** para consultar as tabelas e as chaves do esquema de referência da estação.
+No posto, selecione **Abrir segundo painel** para consultar outra aba enquanto trabalha. Use **Disposição** para escolher a posição dos painéis. Em telas estreitas, eles são empilhados automaticamente. Na aba **Esquema**, alterne entre **Lista** e **Grafo** para consultar as tabelas e as chaves do esquema de referência da estação. No grafo, use **+** e **−** para o zoom e arraste pelo nome da tabela para movê-la. Também é possível mover pelo teclado com as setas e voltar à disposição inicial com **Restaurar grafo**.
 
 Use **Ctrl + Enter** ou **⌘ + Enter** no editor para executar. Na demonstração, a escrita no banco está liberada: alterar dados não produz pontuação nem vereditos avaliados. As fichas laterais apresentam o cenário original; os resultados SQL mostram o estado atual do banco.
 

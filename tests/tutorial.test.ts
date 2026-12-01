@@ -5,6 +5,7 @@ import initSqlJs, { type SqlJsStatic } from 'sql.js';
 import { SqlEngine } from '../src/sql/engine';
 import { TUTORIAL_STEPS } from '../src/content/tutorial';
 import { SCHEMA_SQL, TABLES } from '../src/content/schema';
+import { graphLink } from '../src/ui/schema-graph';
 import { demo } from '../src/content/demo';
 import { TutorialProgress } from '../src/game/tutorial';
 import { Session, LEVELS } from '../src/game/session';
@@ -171,6 +172,12 @@ test('interface libera fácil, inclui glossário e libera médio e avançado', (
   assert.equal(split.match(/marker-end="url\(#schema-arrow\)"/g)?.length, 6);
   vm.deskLayout = 'stacked';
   assert.doesNotMatch(renderView(vm), /console-panes side-by-side/);
+});
+
+test('as conexões do grafo acompanham a movimentação das duas tabelas', () => {
+  assert.match(graphLink('documentos'), /^M 202 86 .* 257 257$/);
+  assert.match(graphLink('documentos', { documentos: [500, 40], viajantes: [200, 120] }),
+    /^M 500 114 .* 390 170$/);
 });
 
 test('o esquema de referência corresponde às colunas e chaves do SQLite', () => {
