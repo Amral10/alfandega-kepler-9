@@ -1,6 +1,6 @@
 import type { ViewModel } from './view';
 import { escape } from './html';
-import { briefing, report, schemaReference } from './scenes';
+import { briefing, report } from './scenes';
 import { inspectionContent } from '../content/inspection';
 import { REASON_LABELS } from '../content/medium';
 import { canConfirmMedium, createMediumState, getPedagogicalProgress, mediumTotals, type MediumReceipt } from '../game/medium';
@@ -73,7 +73,7 @@ export function mediumConfirmation(vm: ViewModel): string {
 }
 
 export function mediumReference(): string {
-  return `<p>Os cadastros oficiais são somente leitura. Escreva apenas em rascunhos do viajante atual.</p>${schemaReference()}`;
+  return '<p class="small muted">Os cadastros oficiais são somente leitura. Escreva apenas em rascunhos do viajante atual.</p>';
 }
 
 export function mediumSummary(vm: ViewModel): string {

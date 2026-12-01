@@ -32,7 +32,7 @@ O build inclui JavaScript, CSS e o SQLite WebAssembly localmente, além do aviso
 - Nível fácil com banco inicialmente vazio, cinco tarefas e glossário.
 - Conferência do esquema, dos registros reais e dos resultados SQL, aceitando consultas equivalentes.
 - Resumo de aprendizado e conclusão dos três níveis salvos neste navegador.
-- Editor SQL com abas de consulta ao esquema, regras e histórico. O jogador escreve os comandos; o terminal começa vazio.
+- Editor SQL com painéis de esquema, regras e histórico. É possível manter dois painéis abertos, lado a lado ou empilhados.
 - SQLite real via sql.js, executado em um Web Worker.
 - Erros explicados, cancelamento manual e limite automático de cinco segundos por execução.
 - Recuperação do banco a partir da última execução concluída e reinício sem recarregar a página.
@@ -41,6 +41,8 @@ O build inclui JavaScript, CSS e o SQLite WebAssembly localmente, além do aviso
 - Salvamento versionado do banco, fila, vereditos, editor e relógio; retomada após recarga.
 - Resumo da campanha com objetivos SQL, acertos, erros e pendências; reinício por nível ou de toda a campanha.
 - Interface em português, navegação por teclado e layout adaptável.
+
+No posto, selecione **Abrir segundo painel** para consultar outra aba enquanto trabalha. Use **Disposição** para escolher a posição dos painéis. Em telas estreitas, eles são empilhados automaticamente. Na aba **Esquema**, alterne entre **Lista** e **Grafo** para consultar as tabelas e as chaves do esquema de referência da estação.
 
 Use **Ctrl + Enter** ou **⌘ + Enter** no editor para executar. Na demonstração, a escrita no banco está liberada: alterar dados não produz pontuação nem vereditos avaliados. As fichas laterais apresentam o cenário original; os resultados SQL mostram o estado atual do banco.
 

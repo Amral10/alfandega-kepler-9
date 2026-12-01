@@ -5,7 +5,7 @@ import type { MediumState } from '../game/medium';
 import { inspectionContent, isInspection } from '../content/inspection';
 import { escape } from './html';
 export { escape } from './html';
-import { art, back, briefing, report, robot, schemaReference } from './scenes';
+import { art, back, briefing, report, robot } from './scenes';
 import { tutorialPanel, tutorialPresentation, tutorialReference, tutorialSummary } from './tutorial-view';
 import type { TutorialProgress } from '../game/tutorial';
 import type { BankMode, Traveler } from '../game/types';
@@ -14,13 +14,25 @@ import { TUTORIAL_STEPS } from '../content/tutorial';
 import { formatTime, LEVELS, Session } from '../game/session';
 import type { QueryResult } from '../sql/protocol';
 import { isReadOnlyQuery } from '../sql/tokens';
+import { schemaReference, type SchemaView } from './schema-view';
 
 export type Screen = 'inicio' | 'niveis' | 'apresentacao' | 'posto' | 'resultado' | 'campanha';
-export type DeskTab = 'terminal' | 'schema' | 'rules' | 'history';
+const deskTabs = [
+  ['terminal', 'Terminal SQL'], ['schema', 'Esquema'], ['rules', 'Regras'], ['history', 'Histórico'],
+] as const;
+export type DeskTab = typeof deskTabs[number][0];
+export type DeskLayout = 'side' | 'stacked';
+
+export function availableDeskTabs(mode: BankMode) {
+  return deskTabs.filter(([key]) => key !== 'rules' || isInspection(mode));
+}
 export interface HistoryEntry { sql: string; success: boolean; detail: string }
 export interface ViewModel {
   screen: Screen;
   deskTab: DeskTab;
+  deskSecondary: DeskTab | null;
+  deskLayout: DeskLayout;
+  schemaView: SchemaView;
   campaign?: CampaignProgress;
   notice?: string;
   mode: BankMode;
@@ -157,6 +169,46 @@ function historyScreen(vm: ViewModel): string {
     </article>`).join('') : '<p class="muted">O histórico ainda está vazio.</p>'}</section>`;
 }
 
+function deskPanel(vm: ViewModel, tab: DeskTab): string {
+  switch (tab) {
+    case 'terminal': return consoleScreen(vm);
+    case 'rules': return mediumRegulations(vm);
+    case 'history': return historyScreen(vm);
+    case 'schema': return `${isInspection(vm.mode) ? mediumReference() : ''}
+      ${schemaReference(vm.schemaView, vm.mode === 'facil')}
+      ${vm.mode === 'facil' ? `<details class="desk-glossary" id="desk-glossary" data-keep-open><summary>Glossário do operador</summary>${tutorialReference()}</details>` : ''}`;
+  }
+}
+
+function deskConsole(vm: ViewModel): string {
+  const tabs = availableDeskTabs(vm.mode);
+  const secondary = vm.deskSecondary;
+  return `<section class="console ${secondary ? 'is-split' : ''}" aria-label="Computador do posto">
+    <div class="console-toolbar">
+      <nav class="console-tabs" aria-label="Painel principal">${tabs.map(([key, label]) =>
+        `<button id="desk-tab-${key}" data-action="desk-tab" data-tab="${key}" aria-pressed="${vm.deskTab === key}">${label}</button>`).join('')}</nav>
+      <button class="secondary" id="desk-split" data-action="desk-split" aria-expanded="${!!secondary}"${secondary ? ' aria-controls="desk-secondary"' : ''}>
+        ${secondary ? 'Fechar segundo painel' : 'Abrir segundo painel'}
+      </button>
+    </div>
+    ${secondary ? `<div class="console-options">
+      <label for="desk-secondary-tab">Segundo painel</label>
+      <select id="desk-secondary-tab">
+        ${tabs.filter(([key]) => key !== vm.deskTab).map(([key, label]) => `<option value="${key}" ${key === secondary ? 'selected' : ''}>${label}</option>`).join('')}
+      </select>
+      <label for="desk-layout">Disposição</label>
+      <select id="desk-layout">
+        <option value="side" ${vm.deskLayout === 'side' ? 'selected' : ''}>Lado a lado</option>
+        <option value="stacked" ${vm.deskLayout === 'stacked' ? 'selected' : ''}>Empilhado</option>
+      </select>
+    </div>` : ''}
+    <div class="console-panes ${secondary && vm.deskLayout === 'side' ? 'side-by-side' : ''}">
+      <section class="monitor-screen" aria-label="Painel principal">${deskPanel(vm, vm.deskTab)}</section>
+      ${secondary ? `<section class="monitor-screen" id="desk-secondary" aria-label="Segundo painel">${deskPanel(vm, secondary)}</section>` : ''}
+    </div>
+  </section>`;
+}
+
 function desk(vm: ViewModel): string {
   const inspection = isInspection(vm.mode);
   const travelers = inspection ? inspectionContent(vm.mode).travelers : demo.travelers;
@@ -166,9 +218,6 @@ function desk(vm: ViewModel): string {
   const title = inspection ? 'Fiscalização' : training ? 'Treinamento' : 'Demonstração';
   const progress = inspection ? `Viajante ${index + 1} de ${travelers.length}`
     : training ? `Etapa ${vm.tutorial.position + 1} de ${TUTORIAL_STEPS.length}` : '';
-  const tabs: [DeskTab, string][] = [['terminal', 'Terminal SQL'], ['schema', training ? 'Glossário' : 'Esquema']];
-  if (inspection) tabs.push(['rules', 'Regras']);
-  tabs.push(['history', 'Histórico']);
   return `<main id="conteudo" tabindex="-1" class="desk${training ? ' training-desk' : ''}">
     <header class="desk-heading">
       <h1>${title}</h1>
@@ -199,13 +248,7 @@ function desk(vm: ViewModel): string {
             ${escape(entry.nome)} · ${position < index ? 'Confirmado' : position === index ? 'Em atendimento' : 'Aguardando'}</li>`).join('')}</ol>
         </details>` : ''}
       </aside>
-      <section class="console" aria-label="Computador do posto">
-        <nav class="console-tabs" aria-label="Painéis do terminal">${tabs.map(([key, label]) =>
-          `<button id="desk-tab-${key}" data-action="desk-tab" data-tab="${key}" aria-pressed="${vm.deskTab === key}">${label}</button>`).join('')}</nav>
-        <div class="monitor-screen" id="monitor-screen">${vm.deskTab === 'terminal' ? consoleScreen(vm) : vm.deskTab === 'history' ? historyScreen(vm)
-          : vm.deskTab === 'rules' ? mediumRegulations(vm)
-          : training ? tutorialReference() : inspection ? mediumReference() : schemaReference()}</div>
-      </section>
+      ${deskConsole(vm)}
     </div>
   </main>`;
 }

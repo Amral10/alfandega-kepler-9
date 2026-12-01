@@ -1,4 +1,3 @@
-import { TABLES } from '../content/schema';
 import { formatTime } from '../game/session';
 import { escape } from './html';
 import type { ViewModel } from './view';
@@ -30,12 +29,4 @@ export function report(content: string): string {
     <div class="report-portrait" aria-hidden="true">${robot()}</div>
     <article class="report">${content}</article>
   </main>`;
-}
-
-export function schemaReference(tables = TABLES): string {
-  return `<section class="schema-panel"><h2>Esquema do banco</h2>
-    ${tables.map(table => `<details><summary><code>${table.name}</code></summary>
-      <p class="schema-fields">${table.fields.split(' · ').map(field => `<code>${field}</code>`).join('')}</p>
-    </details>`).join('')}
-  </section>`;
 }

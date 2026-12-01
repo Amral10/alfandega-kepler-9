@@ -57,13 +57,19 @@ CREATE TABLE vereditos (
 );
 `;
 
-export const TABLES = [
-  { name: 'viajantes', fields: 'id · nome · especie · origem · destino · historia' },
-  { name: 'documentos', fields: 'id · viajante_id · numero · nome_registrado · validade' },
-  { name: 'vistos', fields: 'id · viajante_id · destino · validade' },
-  { name: 'analises_biologicas', fields: 'id · viajante_id · compativel · data' },
-  { name: 'exames', fields: 'id · viajante_id · doenca · resultado · data · validade' },
-  { name: 'viagens', fields: 'id · viajante_id · destino · data' },
-  { name: 'restricoes', fields: 'id · destino · tipo · descricao' },
-  { name: 'vereditos', fields: 'id · viajante_id · aprovado · motivo · registrado_em · confirmado' },
-] as const;
+interface TableReference {
+  name: string;
+  columns: readonly [string, 'INTEGER' | 'TEXT'][];
+  travelerReference?: true;
+}
+
+export const TABLES: readonly TableReference[] = [
+  { name: 'viajantes', columns: [['id', 'INTEGER'], ['nome', 'TEXT'], ['especie', 'TEXT'], ['origem', 'TEXT'], ['destino', 'TEXT'], ['historia', 'TEXT']] },
+  { name: 'documentos', travelerReference: true, columns: [['id', 'INTEGER'], ['viajante_id', 'INTEGER'], ['numero', 'TEXT'], ['nome_registrado', 'TEXT'], ['validade', 'TEXT']] },
+  { name: 'vistos', travelerReference: true, columns: [['id', 'INTEGER'], ['viajante_id', 'INTEGER'], ['destino', 'TEXT'], ['validade', 'TEXT']] },
+  { name: 'analises_biologicas', travelerReference: true, columns: [['id', 'INTEGER'], ['viajante_id', 'INTEGER'], ['compativel', 'INTEGER'], ['data', 'TEXT']] },
+  { name: 'exames', travelerReference: true, columns: [['id', 'INTEGER'], ['viajante_id', 'INTEGER'], ['doenca', 'TEXT'], ['resultado', 'TEXT'], ['data', 'TEXT'], ['validade', 'TEXT']] },
+  { name: 'viagens', travelerReference: true, columns: [['id', 'INTEGER'], ['viajante_id', 'INTEGER'], ['destino', 'TEXT'], ['data', 'TEXT']] },
+  { name: 'restricoes', columns: [['id', 'INTEGER'], ['destino', 'TEXT'], ['tipo', 'TEXT'], ['descricao', 'TEXT']] },
+  { name: 'vereditos', travelerReference: true, columns: [['id', 'INTEGER'], ['viajante_id', 'INTEGER'], ['aprovado', 'INTEGER'], ['motivo', 'TEXT'], ['registrado_em', 'TEXT'], ['confirmado', 'INTEGER']] },
+];

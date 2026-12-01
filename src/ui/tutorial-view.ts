@@ -1,7 +1,7 @@
 import { GLOSSARY, TUTORIAL_STEPS } from '../content/tutorial';
 import { formatTime } from '../game/session';
 import { escape } from './html';
-import { briefing, report, schemaReference } from './scenes';
+import { briefing, report } from './scenes';
 import type { ViewModel } from './view';
 
 export function tutorialPresentation(vm: ViewModel): string {
@@ -29,11 +29,9 @@ export function tutorialPanel(vm: ViewModel): string {
 }
 
 export function tutorialReference(): string {
-  return `<section><h2>Glossário do operador</h2>
-    <p>Você cria a tabela de viajantes neste turno. As outras tabelas são apresentadas aqui para os próximos níveis.</p>
-    ${GLOSSARY.map(entry => `<details><summary><code>${escape(entry.field)}</code></summary><p>${escape(entry.meaning)}</p></details>`).join('')}
-    ${schemaReference()}
-  </section>`;
+  return `<div>
+    ${GLOSSARY.map((entry, index) => `<details data-keep-open id="glossary-field-${index}"><summary><code>${escape(entry.field)}</code></summary><p>${escape(entry.meaning)}</p></details>`).join('')}
+  </div>`;
 }
 
 export function tutorialSummary(vm: ViewModel): string {

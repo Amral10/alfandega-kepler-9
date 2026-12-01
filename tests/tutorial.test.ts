@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import initSqlJs, { type SqlJsStatic } from 'sql.js';
 import { SqlEngine } from '../src/sql/engine';
 import { TUTORIAL_STEPS } from '../src/content/tutorial';
+import { SCHEMA_SQL, TABLES } from '../src/content/schema';
 import { demo } from '../src/content/demo';
 import { TutorialProgress } from '../src/game/tutorial';
 import { Session, LEVELS } from '../src/game/session';
@@ -138,7 +139,7 @@ test('tempo esgotado e encerramento manual impedem avanço; reinício zera taref
 });
 
 test('interface libera fácil, inclui glossário e libera médio e avançado', () => {
-  const vm: ViewModel = { screen: 'niveis', deskTab: 'terminal', mode: 'facil', tutorial: new TutorialProgress(), easyCompleted: false, session: new Session(1200), sql: '', selectedTraveler: 0, busy: false, loading: false, connected: true, error: '', result: null, history: [], attempts: 0, successes: 0 };
+  const vm: ViewModel = { screen: 'niveis', deskTab: 'terminal', deskSecondary: null, deskLayout: 'side', schemaView: 'list', mode: 'facil', tutorial: new TutorialProgress(), easyCompleted: false, session: new Session(1200), sql: '', selectedTraveler: 0, busy: false, loading: false, connected: true, error: '', result: null, history: [], attempts: 0, successes: 0 };
   const levels = renderView(vm);
   assert.match(levels, /data-action="easy"/);
   assert.match(levels, /data-action="medium"/);
@@ -157,12 +158,44 @@ test('interface libera fácil, inclui glossário e libera médio e avançado', (
   assert.match(desk, /compativel/);
   assert.match(desk, /doenca \/ resultado/);
   assert.doesNotMatch(desk, /08 TABELAS/);
+  vm.deskTab = 'terminal';
+  vm.deskSecondary = 'schema';
+  vm.schemaView = 'graph';
+  const split = renderView(vm);
+  assert.equal(split.match(/id="sql-editor"/g)?.length, 1);
+  assert.match(split, /console-panes side-by-side/);
+  assert.match(split, /Segundo painel/);
+  assert.match(split, /data-view="graph" aria-pressed="true"/);
+  assert.match(split, /No treinamento, você cria apenas a tabela viajantes/);
+  assert.equal(split.match(/class="schema-node"/g)?.length, 8);
+  assert.equal(split.match(/marker-end="url\(#schema-arrow\)"/g)?.length, 6);
+  vm.deskLayout = 'stacked';
+  assert.doesNotMatch(renderView(vm), /console-panes side-by-side/);
+});
+
+test('o esquema de referência corresponde às colunas e chaves do SQLite', () => {
+  const db = new SQL.Database();
+  try {
+    db.run(SCHEMA_SQL);
+    const tables = db.exec("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name")[0].values.flat();
+    assert.deepEqual(TABLES.map(table => table.name).sort(), tables);
+    for (const table of TABLES) {
+      const columns = db.exec(`PRAGMA table_info(${table.name})`)[0].values;
+      assert.deepEqual(columns.map(column => [column[1], column[2]]), table.columns);
+      assert.deepEqual(columns.filter(column => column[5]).map(column => column[1]), ['id']);
+      const foreignKeys = db.exec(`PRAGMA foreign_key_list(${table.name})`)[0]?.values ?? [];
+      assert.deepEqual(foreignKeys.map(key => [key[2], key[3], key[4]]),
+        table.travelerReference ? [['viajantes', 'viajante_id', 'id']] : []);
+    }
+  } finally {
+    db.close();
+  }
 });
 
 test('fiscalização mostra o objetivo e o resultado do jogador sem revelar soluções', () => {
   const engine = new SqlEngine(SQL, undefined, 'avancado');
   const vm: ViewModel = {
-    screen: 'posto', deskTab: 'terminal', mode: 'avancado', tutorial: new TutorialProgress(),
+    screen: 'posto', deskTab: 'terminal', deskSecondary: null, deskLayout: 'side', schemaView: 'list', mode: 'avancado', tutorial: new TutorialProgress(),
     easyCompleted: false, session: new Session(1200), sql: '', selectedTraveler: 0,
     busy: false, loading: false, connected: true, error: '', result: null,
     history: [], attempts: 0, successes: 0, medium: engine.exportMediumState(),

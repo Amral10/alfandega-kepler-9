@@ -8,13 +8,13 @@ import { TutorialProgress } from './game/tutorial';
 import type { BankMode } from './game/types';
 import { SqlClient } from './sql/client';
 import { sqlWords } from './sql/tokens';
-import { renderView, type ViewModel, type Screen } from './ui/view';
+import { availableDeskTabs, renderView, type DeskTab, type ViewModel, type Screen } from './ui/view';
 
 const root = document.querySelector<HTMLDivElement>('#app')!;
 const dialog = document.querySelector<HTMLDialogElement>('#ajuda')!;
 const sql = new SqlClient();
 const vm: ViewModel = {
-  screen: 'inicio', deskTab: 'terminal', campaign:newCampaign(), mode: 'demo', tutorial: new TutorialProgress(), easyCompleted: false, connected: false, session: new Session(), sql: '',
+  screen: 'inicio', deskTab: 'terminal', deskSecondary: null, deskLayout: 'side', schemaView: 'list', campaign:newCampaign(), mode: 'demo', tutorial: new TutorialProgress(), easyCompleted: false, connected: false, session: new Session(), sql: '',
   selectedTraveler: 0, busy: false, loading: false, error: '', result: null,
   history: [], attempts: 0, successes: 0,
 };
@@ -85,7 +85,12 @@ function render(focusMain = false): void {
   syncCampaign();saveNow();
   vm.connected = sql.connected;
   const focused = document.activeElement?.id;
+  const openReferences = Array.from(root.querySelectorAll<HTMLDetailsElement>('details[data-keep-open][open]'), entry => entry.id);
+  const graph = root.querySelector('#schema-viewport');
+  const graphScroll = graph ? { left: graph.scrollLeft, top: graph.scrollTop } : null;
   root.innerHTML = renderView(vm);
+  for (const id of openReferences) root.querySelector<HTMLDetailsElement>(`#${id}`)?.setAttribute('open', '');
+  if (graphScroll) root.querySelector('#schema-viewport')?.scrollTo(graphScroll);
   if (focusMain) {
     document.querySelector<HTMLElement>('#conteudo')?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -104,9 +109,16 @@ function finish(): void {
   sql.cancel();
   render(true);
 }
+function selectPrimaryTab(tab: DeskTab): void {
+  if (vm.deskSecondary === tab) vm.deskSecondary = vm.deskTab;
+  vm.deskTab = tab;
+}
+function showTerminal(): void {
+  if (vm.deskSecondary !== 'terminal') selectPrimaryTab('terminal');
+}
 function setSql(value: string): void {
   vm.sql = value;
-  vm.deskTab = 'terminal';
+  showTerminal();
   render();
   const editor = document.querySelector<HTMLTextAreaElement>('#sql-editor');
   editor?.focus();
@@ -126,6 +138,7 @@ async function begin(): Promise<void> {
     vm.session.start();
     vm.screen = 'posto';
     vm.deskTab = 'terminal';
+    vm.deskSecondary = null;
     vm.sql = '';
     vm.selectedTraveler = 0;
     vm.history = [];
@@ -190,7 +203,7 @@ function advance(): void {
     if (vm.session.reason === 'concluido') vm.easyCompleted = true;
     vm.screen = 'resultado';
   } else if (advanced) {
-    vm.deskTab = 'terminal';
+    showTerminal();
     vm.sql = '';
     vm.result = null;
     vm.error = '';
@@ -225,6 +238,18 @@ root.addEventListener('input', event => {
     if (button) button.disabled = vm.busy || !vm.connected || !vm.sql.trim();
   }
 });
+root.addEventListener('change', event => {
+  if (!(event.target instanceof HTMLSelectElement) || !vm.deskSecondary || vm.busy || vm.loading) return;
+  const { id, value } = event.target;
+  if (id === 'desk-secondary-tab') {
+    const tab = availableDeskTabs(vm.mode).find(([key]) => key === value && key !== vm.deskTab);
+    if (!tab) return;
+    vm.deskSecondary = tab[0];
+  } else if (id === 'desk-layout' && (value === 'side' || value === 'stacked')) {
+    vm.deskLayout = value;
+  } else return;
+  render();
+});
 root.addEventListener('keydown', event => {
   if (event.target instanceof HTMLTextAreaElement && (event.ctrlKey || event.metaKey) && event.key === 'Enter') {
     event.preventDefault();
@@ -253,16 +278,28 @@ root.addEventListener('click', event => {
     case 'medium': prepare('medio'); break;
     case 'advanced': prepare('avancado'); break;
     case 'focus-editor':
-      if (vm.deskTab !== 'terminal') {
-        vm.deskTab = 'terminal';
+      if (vm.deskTab !== 'terminal' && vm.deskSecondary !== 'terminal') {
+        showTerminal();
         render();
       }
       root.querySelector<HTMLTextAreaElement>('#sql-editor')?.focus();
       break;
     case 'desk-tab': {
-      const tab = target.dataset.tab;
-      if (tab === 'terminal' || tab === 'schema' || tab === 'history' || (tab === 'rules' && isInspection(vm.mode))) {
-        vm.deskTab = tab;
+      const tab = availableDeskTabs(vm.mode).find(([key]) => key === target.dataset.tab);
+      if (tab) {
+        selectPrimaryTab(tab[0]);
+        render();
+      }
+      break;
+    }
+    case 'desk-split':
+      vm.deskSecondary = vm.deskSecondary ? null : vm.deskTab === 'terminal' ? 'schema' : 'terminal';
+      render();
+      break;
+    case 'schema-view': {
+      const view = target.dataset.view;
+      if (view === 'list' || view === 'graph') {
+        vm.schemaView = view;
         render();
       }
       break;
