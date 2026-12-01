@@ -58,6 +58,19 @@ test('salvamentos anteriores com campos de dicas podem ser retomados',()=>{
  if(loaded.kind!=='ok'||!loaded.data.game)throw new Error('load');
  assert.deepEqual(TutorialProgress.restore(loaded.data.game.tutorial).serialize(),new TutorialProgress().serialize());
 });
+test('retoma notas por viajante e rejeita notas de fora da fila',()=>{
+ const storage=new MemoryStorage();
+ const saved=data('medio');
+ saved.game!.notes={1:'Separar as duas versões do documento.',4:'Conferir a validade.'};
+ assert.equal(writeProgress(storage,saved),null);
+ const loaded=readProgress(storage,1200);
+ assert.equal(loaded.kind,'ok');
+ if(loaded.kind!=='ok')throw new Error('Notas não restauradas.');
+ assert.deepEqual(loaded.data.game?.notes,saved.game?.notes);
+ mutate(storage,value=>{value.game.notes[7]='Fora da fila do médio';});
+ assert.equal(readProgress(storage,1200).kind,'error');
+});
+
 test('recusa versões, checksum, formato, prazo e mistura de modos inválidos',()=>{
  const cases=[
   (x:any)=>x.game.mode='avancado',

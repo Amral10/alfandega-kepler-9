@@ -506,3 +506,56 @@ dialog::backdrop { background: #10162dd9; }
   .passport { grid-column: 1; grid-row: auto; }
   .manual-copy { grid-template-columns: minmax(0, 1fr); }
 }
+
+.booth-traveler::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 100%, var(--scene-light, #7365a357), transparent 70%);
+}
+.booth-traveler[data-light="mint"] { --scene-light: #53c4b653; }
+.booth-traveler[data-light="amber"] { --scene-light: #f3ad635e; }
+.booth img.booth-accessory {
+  inset: auto .4rem .4rem auto;
+  inline-size: min(26%, 6rem);
+  block-size: auto;
+  padding: 0;
+  filter: drop-shadow(0 2px 4px #13132c);
+}
+.traveler-dialogue {
+  background: #e7dbbd;
+  border-radius: .65rem;
+  padding: .55rem .7rem;
+  margin-top: .65rem;
+}
+.traveler-dialogue details { padding: .25rem 0; border-top: 1px solid #b4a889; }
+.traveler-dialogue blockquote { margin: 0 0 .25rem; }
+.traveler-dialogue details blockquote { margin-top: .3rem; font-style: italic; }
+.counter-documents {
+  grid-column: 1 / -1;
+  padding: .85rem;
+  background: var(--screen);
+  border: var(--outline);
+  border-radius: .85rem;
+}
+.counter-documents h2 { font-size: 1.15rem; }
+.counter-papers { display: grid; gap: .55rem; margin-top: .7rem; }
+.counter-paper { color: var(--ink); background: #fff2d5; border-radius: .6rem; }
+.counter-paper + .counter-paper { background: #caf0e2; }
+.counter-paper summary { padding: .6rem .75rem; }
+.counter-paper dl, .counter-paper p { padding: .1rem .75rem .65rem; overflow-wrap: anywhere; }
+.counter-paper dt { font-size: .78rem; font-weight: 750; }
+.counter-paper dd { margin: 0 0 .28rem; }
+.notebook { display: grid; gap: .45rem; }
+.notebook select, .notebook textarea {
+  inline-size: 100%;
+  color: var(--ink);
+  background: #fff2d5;
+  border: 2px solid var(--iris);
+  border-radius: .65rem;
+  padding: .55rem .7rem;
+  font: inherit;
+}
+.notebook label { font-weight: 750; }
+.notebook textarea { min-height: 10rem; resize: vertical; }
+.notebook p { margin: 0; }

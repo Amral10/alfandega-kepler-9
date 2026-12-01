@@ -1,3 +1,5 @@
+import { counterDocuments, notebook, travelerDialogue, travelerPortrait } from './counter-view';
+import { presentTraveler } from '../content/traveler-presentation';
 import { campaignView } from './campaign-view';
 import type { CampaignProgress } from '../game/campaign';
 import { mediumConfirmation, mediumPanel, mediumPresentation, mediumReference, mediumRegulations, mediumSummary } from './medium-view';
@@ -13,13 +15,13 @@ import type { InfiniteDay } from '../content/infinite';
 import { demo } from '../content/demo';
 import { TUTORIAL_STEPS } from '../content/tutorial';
 import { formatTime, LEVELS, Session } from '../game/session';
-import type { QueryResult } from '../sql/protocol';
+import type { PresentedDocuments, QueryResult } from '../sql/protocol';
 import { isReadOnlyQuery } from '../sql/tokens';
 import { schemaReference, type SchemaView } from './schema-view';
 
 export type Screen = 'inicio' | 'niveis' | 'apresentacao' | 'posto' | 'resultado' | 'campanha';
 const deskTabs = [
-  ['terminal', 'Terminal SQL'], ['schema', 'Esquema'], ['rules', 'Regras'], ['history', 'Histórico'],
+  ['terminal', 'Terminal SQL'], ['schema', 'Esquema'], ['rules', 'Regras'], ['history', 'Histórico'], ['notes', 'Caderno'],
 ] as const;
 export type DeskTab = typeof deskTabs[number][0];
 export type DeskLayout = 'side' | 'stacked';
@@ -46,6 +48,9 @@ export interface ViewModel {
   session: Session;
   sql: string;
   selectedTraveler: number;
+  notes?: Record<number, string>;
+  noteTraveler?: number;
+  documents?: readonly PresentedDocuments[];
   busy: boolean;
   loading: boolean;
   connected: boolean;
@@ -117,13 +122,7 @@ function resultTables(result: QueryResult | null): string {
   </section>`).join('');
 }
 
-const portraits: Record<string, string> = {
-  'Lia Azevedo': 'lia', 'Oryn Tal': 'oryn', 'Suri Venn': 'suri',
-  'Ivo Renn': 'ivo', 'Nami Sol': 'nami', 'Tess Aru': 'tess',
-  'Borin Kael': 'borin', 'Cira Lys': 'cira', 'Daren Vox': 'daren', 'Fenn Ori': 'fenn',
-};
-
-function travelerCard(vm: ViewModel, traveler: Traveler, count: number): string {
+function travelerCard(vm: ViewModel, traveler: Traveler, count: number, appearance: ReturnType<typeof presentTraveler>): string {
   return `<article class="passport" aria-label="Ficha do viajante">
     <h2>${escape(traveler.nome)} <span>#${traveler.id}</span></h2>
     <dl>
@@ -132,6 +131,7 @@ function travelerCard(vm: ViewModel, traveler: Traveler, count: number): string 
       <div><dt>Destino</dt><dd>${escape(traveler.destino)}</dd></div>
     </dl>
     <p class="story">${escape(traveler.historia)}</p>
+    ${travelerDialogue(traveler.id, appearance)}
     ${isInspection(vm.mode) ? '' : `<div class="pager">
       <button class="secondary" id="previous-traveler" data-action="previous" ${vm.selectedTraveler === 0 ? 'disabled' : ''} aria-label="Ficha anterior">←</button>
       <span>Ficha ${vm.selectedTraveler + 1} de ${count}</span>
@@ -172,18 +172,19 @@ function historyScreen(vm: ViewModel): string {
     </article>`).join('') : '<p class="muted">O histórico ainda está vazio.</p>'}</section>`;
 }
 
-function deskPanel(vm: ViewModel, tab: DeskTab): string {
+function deskPanel(vm: ViewModel, tab: DeskTab, travelers: readonly Traveler[], traveler?: Traveler): string {
   switch (tab) {
     case 'terminal': return consoleScreen(vm);
     case 'rules': return mediumRegulations(vm);
     case 'history': return historyScreen(vm);
+    case 'notes': return notebook(vm, travelers, traveler);
     case 'schema': return `${isInspection(vm.mode) ? mediumReference() : ''}
       ${schemaReference(vm.schemaView, vm.mode === 'facil')}
       ${vm.mode === 'facil' ? `<details class="desk-glossary" id="desk-glossary" data-keep-open><summary>Glossário do operador</summary>${tutorialReference()}</details>` : ''}`;
   }
 }
 
-function deskConsole(vm: ViewModel): string {
+function deskConsole(vm: ViewModel, travelers: readonly Traveler[], traveler?: Traveler): string {
   const tabs = availableDeskTabs(vm.mode);
   const secondary = vm.deskSecondary;
   return `<section class="console ${secondary ? 'is-split' : ''}" aria-label="Computador do posto">
@@ -206,8 +207,8 @@ function deskConsole(vm: ViewModel): string {
       </select>
     </div>` : ''}
     <div class="console-panes ${secondary && vm.deskLayout === 'side' ? 'side-by-side' : ''}">
-      <section class="monitor-screen" aria-label="Painel principal">${deskPanel(vm, vm.deskTab)}</section>
-      ${secondary ? `<section class="monitor-screen" id="desk-secondary" aria-label="Segundo painel">${deskPanel(vm, secondary)}</section>` : ''}
+      <section class="monitor-screen" aria-label="Painel principal">${deskPanel(vm, vm.deskTab, travelers, traveler)}</section>
+      ${secondary ? `<section class="monitor-screen" id="desk-secondary" aria-label="Segundo painel">${deskPanel(vm, secondary, travelers, traveler)}</section>` : ''}
     </div>
   </section>`;
 }
@@ -217,6 +218,8 @@ function desk(vm: ViewModel): string {
   const travelers: readonly (Traveler & { portrait?: string })[] = inspection ? inspectionContent(vm.mode, vm.infiniteDay).travelers : demo.travelers;
   const index = inspection ? vm.medium?.index ?? 0 : vm.selectedTraveler;
   const traveler = travelers[index];
+  const appearance = traveler && presentTraveler(traveler, vm.infiniteDay);
+  const documents = vm.documents?.find(entry => entry.travelerId === traveler?.id);
   const training = vm.mode === 'facil';
   const endless = vm.mode === 'infinito';
   const title = endless ? 'Modo Infinito' : inspection ? 'Fiscalização' : training ? 'Treinamento' : 'Demonstração';
@@ -236,7 +239,7 @@ function desk(vm: ViewModel): string {
             <p class="small muted">Sair do posto encerra o turno.</p>
             <button class="text-button" data-action="levels">Níveis</button>
             <button class="secondary" data-action="infinite" ${vm.loading ? 'disabled' : ''}>Modo Infinito</button>
-        <button class="text-button" data-action="campaign">Campanha</button>
+            <button class="text-button" data-action="campaign">Campanha</button>
             <button class="text-button" data-action="home">Menu principal</button>
           </div>
         </details>
@@ -244,16 +247,16 @@ function desk(vm: ViewModel): string {
     </header>
     <div class="workspace">
       <aside class="traveler-column">
-        <div class="booth" aria-hidden="true">${inspection && traveler
-          ? `<img src="${art(traveler.portrait ?? portraits[traveler.nome] ?? 'oryn')}" alt="" width="320" height="320">` : robot()}</div>
+        ${!training && appearance ? travelerPortrait(appearance) : `<div class="booth" aria-hidden="true">${robot()}</div>`}
         ${training ? tutorialPanel(vm) : inspection ? mediumPanel(vm) : ''}
-        ${traveler ? travelerCard(vm, traveler, travelers.length) : ''}
+        ${traveler && appearance ? travelerCard(vm, traveler, travelers.length, appearance) : ''}
+        ${inspection && documents ? counterDocuments(documents) : ''}
         ${inspection ? `<details class="queue"><summary>Fila do turno</summary>
           <ol>${travelers.map((entry, position) => `<li ${position === index ? 'aria-current="step"' : ''}>
             ${escape(entry.nome)} · ${position < index ? 'Confirmado' : position === index ? 'Em atendimento' : 'Aguardando'}</li>`).join('')}</ol>
         </details>` : ''}
       </aside>
-      ${deskConsole(vm)}
+      ${deskConsole(vm, travelers, traveler)}
     </div>
   </main>`;
 }

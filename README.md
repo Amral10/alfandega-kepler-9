@@ -46,6 +46,12 @@ No posto, selecione **Abrir segundo painel** para consultar outra aba enquanto t
 
 Use **Ctrl + Enter** ou **⌘ + Enter** no editor para executar. Na demonstração, a escrita no banco está liberada: alterar dados não produz pontuação nem vereditos avaliados. As fichas laterais apresentam o cenário original; os resultados SQL mostram o estado atual do banco.
 
+## No balcão
+
+- Na ficha do viajante, abra **Motivo da viagem** ou **Sobre o trajeto** para ler o relato. Retratos, acessórios e falas caracterizam os viajantes.
+- Durante a fiscalização, abra o **Passaporte** e o **Visto** em **Documentos no balcão**. Cada cópia corresponde ao registro com a data de validade mais antiga daquele tipo. Consulte o banco para verificar se há uma versão mais recente. A avaliação segue o regulamento e considera os registros oficiais.
+- Abra **Caderno** em um dos painéis e escolha um viajante para anotar o que descobriu. As notas são salvas automaticamente com o turno neste navegador. Um novo turno começa com um caderno vazio.
+
 ## Modo Infinito
 
 Abra **Modo Infinito** no menu principal para jogar fora da campanha. Cada dia tem **sete viajantes** e **dez minutos**, contados a partir da abertura do posto. A fila é embaralhada e contém quatro casos regulares e três irregulares de categorias distintas. Documentos, vistos, análises, exames e histórico variam entre os dias. Cada fila usa sete retratos diferentes, sorteados entre doze ilustrações.

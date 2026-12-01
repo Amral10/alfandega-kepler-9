@@ -23,7 +23,7 @@ class TestWorker {
       try {
         if (request.type === 'initialize') {
           this.engine = new SqlEngine(SQL, request.snapshot, request.mode, request.medium);
-          response = { id: request.id, type: 'ready', snapshot: this.engine.export(), medium: this.engine.exportMediumState() };
+          response = { id: request.id, type: 'ready', snapshot: this.engine.export(), medium: this.engine.exportMediumState(), documents: this.engine.presentedDocuments() };
         } else if (request.type === 'confirm') {
           const medium = this.engine!.confirm(request.travelerId, request.deadline);
           response = { id: request.id, type: 'confirmed', snapshot: this.engine!.export(), medium };
@@ -101,6 +101,12 @@ test('banco fácil continua vazio após timeout e não se mistura com a demo', a
 test('recupera fila, prática e pontos do médio e permite confirmação idempotente', async () => {
   const { client } = setup();
   await client.reset('medio');
+  const documents = client.documents;
+  assert.equal(documents.length, 6);
+  const ivo = documents.find(document => document.travelerId === 4);
+  assert.equal(ivo?.identity?.number, 'K9-M4-ANTIGO');
+  const official = await client.execute('SELECT numero FROM documentos WHERE viajante_id=4 ORDER BY validade DESC');
+  assert.equal(official.tables[0].rows[0][0], 'K9-M4');
   await client.execute('SELECT nome AS pessoa,destino FROM viajantes WHERE id=1');
   await client.execute("INSERT INTO vereditos(viajante_id,aprovado,motivo) VALUES(1,0,'identidade')");
   await client.execute("UPDATE vereditos SET aprovado=1,motivo='regular' WHERE viajante_id=1");
@@ -110,6 +116,7 @@ test('recupera fila, prática e pontos do médio e permite confirmação idempot
   await client.confirm(1, deadline);
   await assert.rejects(client.execute('--travamento'), /interrompida/);
   assert.equal(client.mediumState!.index, 1);
+  assert.deepEqual(client.documents, documents);
   assert.equal(client.mediumState!.receipts[0].points, 15);
   assert.equal((await client.confirm(1, deadline)).receipts.length, 1);
   await assert.rejects(client.execute("UPDATE vereditos SET confirmado=0 WHERE viajante_id=1"), /protegido/);
@@ -118,4 +125,5 @@ test('recupera fila, prática e pontos do médio e permite confirmação idempot
   assert.equal(client.mediumState!.receipts.length, 0);
   await client.reset('facil');
   assert.equal(client.mediumState, undefined);
+  assert.deepEqual(client.documents, []);
 });

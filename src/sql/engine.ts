@@ -28,6 +28,7 @@ export class SqlEngine {
 
   export(): Uint8Array { return this.medium?.export() ?? this.snapshot.slice(); }
   exportMediumState(): MediumState | undefined { return this.medium?.exportState(); }
+  presentedDocuments() { return this.medium?.presentedDocuments(); }
   confirm(travelerId: number, deadline: number, now = Date.now()): MediumState {
     if (!this.medium) throw new Error('Confirmação disponível apenas nos níveis de fiscalização.');
     return this.medium.confirm(travelerId, deadline, now);

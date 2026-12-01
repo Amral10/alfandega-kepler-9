@@ -3,7 +3,7 @@ import type { InfiniteDay } from '../content/infinite';
 import { createMediumState, type MediumState } from '../game/medium';
 import type { BankMode } from '../game/types';
 import type { TutorialStepId } from '../content/tutorial';
-import { QUERY_TIMEOUT_MS, type QueryResult, type WorkerRequest, type WorkerResponse } from './protocol';
+import { QUERY_TIMEOUT_MS, type PresentedDocuments, type QueryResult, type WorkerRequest, type WorkerResponse } from './protocol';
 
 type Pending = { id: number; resolve: (response: WorkerResponse) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> };
 export type WorkerFactory = () => Worker;
@@ -17,6 +17,7 @@ export class SqlClient {
   private mode: BankMode = 'demo';
   private broken = false;
   private medium?: MediumState;
+  documents: readonly PresentedDocuments[] = [];
   get mediumState(): MediumState | undefined { return this.medium ? structuredClone(this.medium) : undefined; }
   busy = false;
 
@@ -71,6 +72,7 @@ export class SqlClient {
       if (message.type !== 'ready') throw new Error('Resposta inesperada ao inicializar o banco.');
       this.snapshot = message.snapshot;
       this.medium = message.medium;
+      this.documents = message.documents ?? [];
     } catch (error) {
       this.discard('Não foi possível inicializar a conexão. Reinicie a sessão.');
       throw error;
@@ -82,6 +84,7 @@ export class SqlClient {
     this.busy = true;
     this.mode = mode;
     this.snapshot = undefined;
+    this.documents = [];
     this.medium = mode === 'infinito' ? createMediumState(mode, day) : undefined;
     try { await this.boot(); } finally { this.busy = false; }
   }
@@ -95,7 +98,7 @@ export class SqlClient {
     try {await this.boot(this.snapshot);} finally {this.busy=false;}
   }
   dispose(): void {
-    this.discard('Sessão reiniciada.');this.snapshot=undefined;this.medium=undefined;this.busy=false;
+    this.discard('Sessão reiniciada.');this.snapshot=undefined;this.medium=undefined;this.documents=[];this.busy=false;
   }
 
   async execute(sql: string, objective?: TutorialStepId): Promise<QueryResult> {

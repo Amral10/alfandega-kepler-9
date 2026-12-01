@@ -1,6 +1,7 @@
 import { SchemaGraph } from './ui/schema-graph';
 import { newCampaign, recordLevel } from './game/campaign';
-import { INFINITE_SAVE_KEY, readProgress, writeProgress, clearProgress, encodeBytes, checkpointFromSave, type SavedGame, type StoragePort } from './game/persistence';
+import { demo } from './content/demo';
+import { NOTE_MAX_LENGTH, INFINITE_SAVE_KEY, readProgress, writeProgress, clearProgress, encodeBytes, checkpointFromSave, type SavedGame, type StoragePort } from './game/persistence';
 import './style.css';
 import { inspectionContent, isInspection } from './content/inspection';
 import { canConfirmMedium } from './game/medium';
@@ -37,14 +38,14 @@ function captureGame():SavedGame|null {
   if(vm.session.startedAt===null||vm.screen==='apresentacao')return null;
   if(vm.busy||vm.loading) {
     if(lastGame&&lastGame.mode===vm.mode&&lastGame.session.startedAt===vm.session.startedAt)
-      return {...lastGame,session:vm.session.serialize(),screen:vm.session.phase==='encerrada'?'resultado':lastGame.screen};
+      return {...lastGame,notes:{...vm.notes},session:vm.session.serialize(),screen:vm.session.phase==='encerrada'?'resultado':lastGame.screen};
     return lastGame;
   }
   const checkpoint=sql.exportCheckpoint();
   if(!checkpoint||checkpoint.mode!==vm.mode)return null;
   return {mode:vm.mode,screen:vm.screen,session:vm.session.serialize(),tutorial:vm.tutorial.serialize(),
     checkpoint:{mode:checkpoint.mode,bytes:encodeBytes(checkpoint.bytes),medium:checkpoint.medium},
-    sql:vm.sql.slice(0,20000),selectedTraveler:vm.selectedTraveler,
+    sql:vm.sql.slice(0,20000),selectedTraveler:vm.selectedTraveler,notes:{...vm.notes},
     history:vm.history.map(h=>({...h,sql:h.sql.slice(0,20000),detail:h.detail.slice(0,2000)})),attempts:vm.attempts,successes:vm.successes};
 }
 function saveNow():void {
@@ -73,6 +74,8 @@ async function restoreGame(game: SavedGame): Promise<boolean> {
   vm.infiniteDay = vm.medium?.day;
   vm.sql = game.sql;
   vm.selectedTraveler = game.selectedTraveler;
+  vm.notes = { ...game.notes };
+  vm.noteTraveler = undefined;
   vm.history = game.history;
   vm.attempts = game.attempts;
   vm.successes = game.successes;
@@ -172,7 +175,10 @@ function resetCampaign():void {
 function render(focusMain = false): void {
   syncCampaign();saveNow();
   vm.connected = sql.connected;
-  const focused = document.activeElement?.id;
+  vm.documents = sql.documents;
+  const active = document.activeElement;
+  const focused = active?.id;
+  const selection = active instanceof HTMLTextAreaElement ? [active.selectionStart, active.selectionEnd] as const : null;
   const openReferences = Array.from(root.querySelectorAll<HTMLDetailsElement>('details[data-keep-open][open]'), entry => entry.id);
   const graph = root.querySelector('#schema-viewport');
   const graphScroll = graph ? { left: graph.scrollLeft, top: graph.scrollTop } : null;
@@ -187,7 +193,11 @@ function render(focusMain = false): void {
     document.querySelector<HTMLElement>('#conteudo')?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
-  else if (focused) document.getElementById(focused)?.focus();
+  else if (focused) {
+    const target = document.getElementById(focused);
+    target?.focus({ preventScroll: true });
+    if (selection && target instanceof HTMLTextAreaElement) target.setSelectionRange(...selection);
+  }
 }
 function navigate(screen: Screen): void {
   if (vm.loading || vm.busy) return;
@@ -233,6 +243,8 @@ async function begin(): Promise<void> {
     vm.deskSecondary = null;
     vm.sql = '';
     vm.selectedTraveler = 0;
+    vm.notes = {};
+    vm.noteTraveler = undefined;
     vm.history = [];
     vm.attempts = 0;
     vm.successes = 0;
@@ -276,7 +288,9 @@ async function execute(): Promise<void> {
     }
     vm.busy = false;
     render();
-    if (vm.screen === 'posto' && !dialog.open) document.querySelector<HTMLTextAreaElement>('#sql-editor')?.focus();
+    if (vm.screen === 'posto' && !dialog.open && document.activeElement?.id !== 'note-editor') {
+      document.querySelector<HTMLTextAreaElement>('#sql-editor')?.focus();
+    }
   }
 }
 function prepare(mode: BankMode): void {
@@ -323,18 +337,36 @@ async function confirmVerdict(): Promise<void> {
   } catch (error) { vm.error = error instanceof Error ? error.message : 'Não foi possível confirmar.'; }
   finally { vm.busy = false; render(true); }
 }
-let inputSaveTimer:ReturnType<typeof setTimeout>;
+let inputSaveTimer: ReturnType<typeof setTimeout>;
+function scheduleSave(): void {
+  clearTimeout(inputSaveTimer);
+  inputSaveTimer = setTimeout(saveNow, 250);
+}
 root.addEventListener('input', event => {
   if (event.target instanceof HTMLTextAreaElement && event.target.id === 'sql-editor') {
     vm.sql = event.target.value;
-    clearTimeout(inputSaveTimer);inputSaveTimer=setTimeout(saveNow,250);
+    scheduleSave();
     const button = root.querySelector<HTMLButtonElement>('[data-action="execute"]');
     if (button) button.disabled = vm.busy || !vm.connected || !vm.sql.trim();
+  } else if (event.target instanceof HTMLTextAreaElement && event.target.id === 'note-editor') {
+    const id = Number(event.target.dataset.travelerId);
+    vm.notes = { ...vm.notes, [id]: event.target.value.slice(0, NOTE_MAX_LENGTH) };
+    scheduleSave();
   }
 });
 root.addEventListener('change', event => {
-  if (!(event.target instanceof HTMLSelectElement) || !vm.deskSecondary || vm.busy || vm.loading) return;
+  if (!(event.target instanceof HTMLSelectElement) || vm.loading) return;
   const { id, value } = event.target;
+  if (id === 'note-traveler') {
+    const travelers = isInspection(vm.mode) ? inspectionContent(vm.mode, vm.infiniteDay).travelers : demo.travelers;
+    const selected = travelers.find(traveler => String(traveler.id) === value);
+    if (selected) {
+      vm.noteTraveler = selected.id;
+      render();
+    }
+    return;
+  }
+  if (!vm.deskSecondary || vm.busy) return;
   if (id === 'desk-secondary-tab') {
     const tab = availableDeskTabs(vm.mode).find(([key]) => key === value && key !== vm.deskTab);
     if (!tab) return;
@@ -345,7 +377,7 @@ root.addEventListener('change', event => {
   render();
 });
 root.addEventListener('keydown', event => {
-  if (event.target instanceof HTMLTextAreaElement && (event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+  if (event.target instanceof HTMLTextAreaElement && event.target.id === 'sql-editor' && (event.ctrlKey || event.metaKey) && event.key === 'Enter') {
     event.preventDefault();
     void execute();
   }

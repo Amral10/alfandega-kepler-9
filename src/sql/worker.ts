@@ -15,7 +15,7 @@ scope.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     const SQL = await sqlite;
     if (request.type === 'initialize') {
       engine = new SqlEngine(SQL, request.snapshot, request.mode, request.medium);
-      reply({ id: request.id, type: 'ready', snapshot: engine.export(), medium: engine.exportMediumState() });
+      reply({ id: request.id, type: 'ready', snapshot: engine.export(), medium: engine.exportMediumState(), documents: engine.presentedDocuments() });
     } else if (request.type === 'confirm') {
       if (!engine) throw new Error('Banco ainda não inicializado.');
       const medium = engine.confirm(request.travelerId, request.deadline);

@@ -90,12 +90,21 @@ test('o dia usa dez minutos, protege registros e salva separado da campanha', ()
   const vm: ViewModel = {
     mode: 'infinito', infiniteDay: config, screen: 'posto', deskTab: 'terminal', deskSecondary: null,
     deskLayout: 'side', schemaView: 'list', session, tutorial, medium: restored.exportMediumState(),
+    documents: restored.presentedDocuments(), notes: { 2: 'Conferir <rascunho>' },
     easyCompleted: false, sql: '', selectedTraveler: 0, busy: false, loading: false, connected: true,
     error: '', result: null, history: [], attempts: 0, successes: 0,
   };
   assert.match(renderView(vm), /Dia 2 · Viajante 2 de 7/);
   assert.match(renderView(vm), /arte\/infinito-\d+\.webp/);
   assert.doesNotMatch(renderView(vm), /data-action="restart"/);
+  vm.deskSecondary = 'notes';
+  const counter = renderView(vm);
+  assert.match(counter, /data-traveler-id="2"/);
+  assert.match(counter, /Conferir &lt;rascunho&gt;/);
+  assert.match(counter, /id="sql-editor"/);
+  assert.match(counter, /id="counter-identity-2"/);
+  assert.match(counter, /Sobre o trajeto/);
+  assert.match(counter, /arte\/acessorio-[a-z]+\.webp/);
   vm.screen = 'resultado';
   assert.match(renderView(vm), /data-action="next-day".*Iniciar dia 3/);
 });

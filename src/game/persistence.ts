@@ -4,7 +4,9 @@ import { TutorialProgress } from './tutorial';
 import type { CampaignProgress } from './campaign';
 import type { MediumState } from './medium';
 import type { SqlCheckpoint } from '../sql/checkpoint';
+import { demo } from '../content/demo';
 import { inspectionContent, isInspection } from '../content/inspection';
+export const NOTE_MAX_LENGTH = 2000;
 export const SAVE_KEY='kepler9.progress';
 export const INFINITE_SAVE_KEY='kepler9.infinito';
 export const SAVE_VERSION=1;
@@ -15,6 +17,7 @@ export interface SavedGame {
  session:ReturnType<Session['serialize']>; tutorial:ReturnType<TutorialProgress['serialize']>;
  checkpoint:{mode:BankMode;bytes:string;medium?:MediumState};
  sql:string;selectedTraveler:number;
+ notes?:Record<number,string>;
  history:{sql:string;success:boolean;detail:string}[]; attempts:number;successes:number;
 }
 export interface SaveData {campaign:CampaignProgress;game:SavedGame|null;savedAt:number}
@@ -72,6 +75,10 @@ export function validateSaveData(value:unknown,now=Date.now()):asserts value is 
  assert((mode==='facil'&&bytes.length===0)||new TextDecoder().decode(bytes.subarray(0,16))==='SQLite format 3\0');
  if(isInspection(mode))validateInspection(g.checkpoint.medium,mode);else assert(g.checkpoint.medium===undefined);
  assert(text(g.sql)&&integer(g.selectedTraveler,0,2)&&integer(g.attempts)&&integer(g.successes,0,Number(g.attempts))&&Array.isArray(g.history)&&g.history.length<=20);
+ if(g.notes!==undefined){
+  const travelers=isInspection(mode)?inspectionContent(mode,(g.checkpoint.medium as MediumState).day).travelers:demo.travelers;
+  assert(object(g.notes)&&Object.entries(g.notes).every(([id,note])=>travelers.some(traveler=>String(traveler.id)===id)&&text(note,NOTE_MAX_LENGTH)));
+ }
  g.history.forEach((h:unknown)=>assert(object(h)&&text(h.sql)&&typeof h.success==='boolean'&&text(h.detail,2000)));
 }
 export function readProgress(storage:StoragePort,now=Date.now(),key=SAVE_KEY):LoadResult {

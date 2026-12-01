@@ -5,7 +5,7 @@ import { INFINITE_DATE } from '../content/infinite';
 import { assessAdvanced, assessInspection } from '../game/advanced-evaluation';
 import { canConfirmMedium, createMediumState, type MediumState } from '../game/medium';
 import { assessMedium } from '../game/medium-evaluation';
-import { MAX_ROWS, MAX_SQL_LENGTH, MAX_STATEMENTS, type Cell, type QueryResult } from './protocol';
+import { MAX_ROWS, MAX_SQL_LENGTH, MAX_STATEMENTS, type Cell, type PresentedDocuments, type QueryResult } from './protocol';
 import { collectStatement, equivalentResult } from './results';
 import { draftsFor, publishVerdicts, verdictWorkspace } from './medium-guard';
 import { hasSqlFeature, sqlWords } from './tokens';
@@ -29,6 +29,26 @@ export class MediumEngine {
   }
   export(): Uint8Array { return this.snapshot.slice(); }
   exportState(): MediumState { return structuredClone(this.state); }
+
+  presentedDocuments(): PresentedDocuments[] {
+    const db = new this.SQL.Database(this.snapshot);
+    try {
+      return this.content.travelers.map(({ id }) => {
+        // A cópia entregue pode ser mais antiga que o registro em vigor.
+        const identity = db.exec(
+          'SELECT numero, nome_registrado, validade FROM documentos WHERE viajante_id=? ORDER BY validade, id LIMIT 1', [id],
+        )[0]?.values[0];
+        const visa = db.exec(
+          'SELECT destino, validade FROM vistos WHERE viajante_id=? ORDER BY validade, id LIMIT 1', [id],
+        )[0]?.values[0];
+        return {
+          travelerId: id,
+          identity: identity && { number: String(identity[0]), name: String(identity[1]), expires: String(identity[2]) },
+          visa: visa && { destination: String(visa[0]), expires: String(visa[1]) },
+        };
+      });
+    } finally { db.close(); }
+  }
 
   execute(sql: string): QueryResult {
     if (!sql.trim()) throw new Error('Escreva uma consulta antes de executar.');
