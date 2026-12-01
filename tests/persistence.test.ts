@@ -70,7 +70,7 @@ test('banco fisicamente inválido ou oficial alterado é rejeitado na inicializa
  assert.throws(()=>new SqlEngine(SQL,changed,'avancado',e.exportMediumState()),/oficiais/);
 });
 test('restaura vereditos e objetivos avançados de forma consistente',()=>{
- const e=new SqlEngine(SQL,undefined,'avancado');e.execute(ADVANCED_INVESTIGATIONS[0].sql);e.execute("INSERT INTO vereditos(viajante_id,aprovado,motivo) VALUES(1,1,'regular')");e.confirm(1,Date.now()+60000);
+ const e=new SqlEngine(SQL,undefined,'avancado');e.execute(ADVANCED_INVESTIGATIONS[0].sql);e.execute("INSERT INTO vereditos(viajante_id,aprovado,motivo) VALUES(1,0,'exame')");e.confirm(1,Date.now()+60000);
  const saved=data('avancado');saved.game!.checkpoint={mode:'avancado',bytes:encodeBytes(e.export()),medium:e.exportMediumState()};
  const store=new MemoryStorage();writeProgress(store,saved);const loaded=readProgress(store,1200);
  assert.equal(loaded.kind,'ok');if(loaded.kind!=='ok')return;
@@ -87,7 +87,7 @@ test('resumo da campanha é idempotente e separa tutorial e fiscalização',()=>
  const c=newCampaign();const s=new Session(1200);s.start(0);s.finish('concluido',1000);
  const t=new TutorialProgress();for(let i=0;i<5;i++){const active=new Session(1200);active.start(0);t.accept({stepId:t.step.id,satisfied:true,message:'ok'},active);t.advance(active,1000);}
  recordLevel(c,'facil',s,t);recordLevel(c,'facil',s,t);
- assert.equal(c.completed.length,1);assert.equal(campaignTotals(c).points,0);assert.equal(campaignTotals(c).pending,12);
+ assert.equal(c.completed.length,1);assert.equal(campaignTotals(c).points,0);assert.equal(campaignTotals(c).pending,10);assert.equal(campaignTotals(c).maxPoints,150);
  assert.equal(newCampaign().completed.length,0);
 });
 test('limita colunas e tamanho de banco preservando checkpoint anterior',()=>{

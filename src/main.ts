@@ -8,7 +8,7 @@ import { EXAMPLES } from './content/demo';
 import { TABLES } from './content/schema';
 import { formatTime, LEVELS, Session } from './game/session';
 import { TutorialProgress } from './game/tutorial';
-import { correctionSql, TUTORIAL_STEPS } from './content/tutorial';
+import { correctionSql } from './content/tutorial';
 import type { BankMode } from './game/types';
 import { SqlClient } from './sql/client';
 import { sqlWords } from './sql/tokens';
@@ -129,7 +129,7 @@ async function begin(): Promise<void> {
     vm.inspectionHints = 0;
     vm.session.start();
     vm.screen = 'posto';
-    vm.sql = vm.mode === 'facil' ? TUTORIAL_STEPS[0].example : isInspection(vm.mode) ? inspectionContent(vm.mode).tasks[0].sql : EXAMPLES[0].sql;
+    vm.sql = '';
     vm.selectedTraveler = 0;
     vm.history = [];
     vm.attempts = 0;
@@ -193,7 +193,7 @@ function advance(): void {
     if (vm.session.reason === 'concluido') vm.easyCompleted = true;
     vm.screen = 'resultado';
   } else if (advanced) {
-    vm.sql = vm.tutorial.step.example;
+    vm.sql = '';
     vm.result = null;
     vm.error = '';
   }
@@ -207,12 +207,13 @@ async function confirmVerdict(): Promise<void> {
   vm.busy = true; vm.error = ''; render();
   try {
     vm.medium = await sql.confirm(traveler.id, deadline);
+    vm.session.addBonusSeconds(60);
     vm.inspectionHints = 0;
     if (vm.medium.index === inspectionContent(vm.mode).travelers.length) {
       vm.session.finish('concluido'); if (vm.mode === 'avancado') vm.advancedCompleted = true; else vm.mediumCompleted = true; vm.screen = 'resultado';
     } else if (vm.session.tick()) vm.screen = 'resultado';
     else {
-      vm.sql = inspectionContent(vm.mode).tasks[vm.medium.index].sql;
+      vm.sql = '';
       vm.result = null;
     }
   } catch (error) { vm.error = error instanceof Error ? error.message : 'Não foi possível confirmar.'; }

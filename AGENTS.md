@@ -26,7 +26,7 @@ Quando solicitado a executar uma etapa, leia o prompt correspondente e os contra
 - O relógio começa após a apresentação. Ao encerrar ou expirar, bloqueie novas ações de jogo e apresente o resultado. Reiniciar deve restaurar o estado correto.
 - No fácil, o jogador cria o banco do zero com instruções prontas, aprende `CREATE TABLE`, `INSERT INTO` e `SELECT` e conhece os campos dos viajantes.
 - No médio, uma atualização oficial substitui o banco do tutorial por uma versão preenchida. Ensine `SELECT`, `WHERE`, `AS`, operadores lógicos, `ORDER BY` e `LIMIT`; use `INSERT INTO`, `UPDATE` e `DELETE` para vereditos provisórios.
-- No avançado, exija investigações com `JOIN`, `GROUP BY` e `DISTINCT`, introduzindo agregações e `HAVING` quando necessário.
+- No avançado, exija investigações com `JOIN`, `GROUP BY`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX` e `HAVING`.
 - Inclua vários viajantes por nível, com informações, histórias e destinos diferentes. Aumente as verificações de identidade, visto, análise biológica e exames de forma progressiva.
 - As regras precisam ser inequívocas, com datas de referência explícitas e evidências acessíveis. Avalie o veredito separadamente dos objetivos de aprendizagem SQL.
 

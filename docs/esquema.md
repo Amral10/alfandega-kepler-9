@@ -49,6 +49,6 @@ Os mesmos nomes e colunas são usados nos SELECTs e no banco isolado de rascunho
 
 ## Protocolo avançado
 
-As oito tabelas são reutilizadas com seis novos viajantes, múltiplos vistos/documentos/exames e viagens repetidas. `restricoes` lista, para cada destino, duas linhas com `tipo = exame` e a doença exigida em `descricao`. Borin possui outro exame que não substitui a Síndrome Nebular ausente. Ena tem exames duplicados da mesma doença. Fenn combina dois vistos e três viagens, gerando seis linhas em uma junção, mas apenas dois destinos distintos.
+As oito tabelas são reutilizadas com quatro viajantes avançados, múltiplos vistos/documentos/exames e viagens repetidas. `restricoes` lista, para cada destino, duas linhas com `tipo = exame` e a doença exigida em `descricao`. Borin possui outro exame que não substitui a Síndrome Nebular ausente. Fenn combina dois vistos e três viagens, gerando seis linhas em uma junção, mas apenas dois destinos distintos.
 
-O motivo `historico` foi acrescentado aos tipos e aos CHECKs de vereditos. A referência continua 15/06/2186. Todas as regras estão ativas desde o primeiro viajante avançado. Ayla, Ena e Fenn são aprováveis; Borin falha em exames, Cira em histórico e Daren em identidade. Essas conclusões são calculadas pelo avaliador e não são colunas de tabela.
+O motivo `historico` foi acrescentado aos tipos e aos CHECKs de vereditos. A referência continua 15/06/2186. Todas as regras estão ativas desde o primeiro viajante avançado. Borin falha em exames, Cira em histórico e Daren em identidade; Fenn é aprovável. Essas conclusões são calculadas pelo avaliador e não são colunas de tabela.

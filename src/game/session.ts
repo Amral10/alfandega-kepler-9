@@ -28,6 +28,16 @@ export class Session {
     this.phase = 'em-andamento';
   }
 
+  addBonusSeconds(seconds = 60, maxTotalSeconds?: number, now = Date.now()): void {
+    if (this.phase !== 'em-andamento' || this.startedAt === null) return;
+    const maxRemaining = maxTotalSeconds ?? this.durationSeconds;
+    const elapsedMs = (this.endedAt ?? now) - this.startedAt;
+    const currentRemainingMs = Math.max(0, this.durationSeconds * 1000 - elapsedMs);
+    const maxRemainingMs = maxRemaining * 1000;
+    const newRemainingMs = Math.min(maxRemainingMs, currentRemainingMs + seconds * 1000);
+    this.startedAt = now - (this.durationSeconds * 1000 - newRemainingMs);
+  }
+
   remaining(now = Date.now()): number {
     if (this.startedAt === null) return this.durationSeconds;
     return Math.min(this.durationSeconds, Math.max(0, Math.ceil((this.durationSeconds * 1000 - ((this.endedAt ?? now) - this.startedAt)) / 1000)));

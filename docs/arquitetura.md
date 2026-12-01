@@ -74,7 +74,7 @@ O reconhecedor estrutural usa SQL compilado pelo SQLite e tokens sem comentário
 
 ## Persistência e campanha
 
-`src/game/persistence.ts` serializa o estado em um envelope único de `localStorage`, formato 1/conteúdo 1.0, com checksum FNV de detecção de corrupção acidental. O banco vira base64; o payload inclui modo, timestamp absoluto inicial, fase, tutorial, estado de fiscalização, editor e histórico limitado. Não salva consultas em andamento nem resultados visuais completos. A gravação ocorre após transições e operações concluídas, antes de executar SQL, após edição com debounce e nos eventos de saída/ocultação.
+`src/game/persistence.ts` serializa o estado em um envelope único de `localStorage`, formato 1/conteúdo 1.1, com checksum FNV de detecção de corrupção acidental. O banco vira base64; o payload inclui modo, timestamp absoluto inicial, fase, tutorial, estado de fiscalização, editor e histórico limitado. Não salva consultas em andamento nem resultados visuais completos. A gravação ocorre após transições e operações concluídas, antes de executar SQL, após edição com debounce e nos eventos de saída/ocultação. Salvamentos com conteúdo anterior são considerados incompatíveis e pedem reinício.
 
 Enquanto um worker executa, o salvamento conserva seu último checkpoint concluído. Se o turno foi encerrado durante a operação, salva a fase encerrada sem revivê-lo. A inicialização bloqueia ações até restaurar e conferir o banco. `Session.restore` reaplica a diferença entre timestamps; um prazo vencido encerra imediatamente o turno.
 

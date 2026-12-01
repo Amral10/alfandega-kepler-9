@@ -29,35 +29,55 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     instruction: 'Seu sistema começa sem tabelas. Um banco organiza tabelas; cada tabela reúne registros em linhas e campos em colunas. Consulte o catálogo sqlite_schema, que descreve a estrutura do SQLite. Ele existe mesmo em um banco vazio.',
     expected: 'Uma consulta ao catálogo com a coluna name, sem nenhuma linha: ainda não existe tabela de usuário.',
     example: "SELECT name FROM sqlite_schema\nWHERE type = 'table' AND name NOT LIKE 'sqlite_%';",
-    hints: ['O catálogo sqlite_schema descreve as estruturas criadas no banco.', 'SELECT name escolhe o nome; FROM sqlite_schema escolhe o catálogo. O exemplo já filtra as tabelas de usuário.', 'Carregue o exemplo e execute. A tabela de resultados deve conter zero linhas, sem ser um erro.'],
+    hints: [
+      'Regra: O catálogo sqlite_schema descreve as estruturas e tabelas existentes no banco.',
+      'Sintaxe: Use SELECT name FROM sqlite_schema com WHERE para filtrar tabelas de usuário (name NOT LIKE \'sqlite_%\').',
+      'Estrutura: SELECT __ FROM sqlite_schema WHERE type = \'table\' AND name NOT LIKE \'sqlite_%\';',
+    ],
   },
   {
     id: 'criar-tabela', title: 'Criar o cadastro de viajantes', concept: 'CREATE TABLE, tipos e chave primária',
     instruction: 'Crie viajantes com seis campos: id, nome, especie, origem, destino e historia. INTEGER guarda números inteiros e TEXT guarda texto. PRIMARY KEY identifica cada viajante sem repetição. NOT NULL torna os cinco campos de texto obrigatórios.',
     expected: 'Uma tabela real chamada viajantes, com id inteiro como única chave primária e os cinco campos de texto obrigatórios.',
     example: CREATE_TRAVELERS_SQL,
-    hints: ['CREATE TABLE nome_da_tabela (...) define as colunas entre parênteses, separadas por vírgulas.', 'id deve ser INTEGER PRIMARY KEY. Cada outro campo deve ser TEXT NOT NULL.', 'Se já criou uma estrutura diferente, use o SQL de correção desta tarefa para reconstruí-la. Ele só é executado quando você escolher Executar SQL.'],
+    hints: [
+      'Regra: Crie a tabela viajantes definindo id numérico e cinco colunas de texto obrigatórias.',
+      'Sintaxe: Use CREATE TABLE viajantes (...), definindo id INTEGER PRIMARY KEY e os demais campos como TEXT NOT NULL separados por vírgula.',
+      'Estrutura: CREATE TABLE viajantes (id INTEGER PRIMARY KEY, nome TEXT NOT NULL, ...);',
+    ],
   },
   {
     id: 'cadastrar', title: 'Cadastrar os primeiros viajantes', concept: 'INSERT INTO e registros',
     instruction: 'Cadastre Lia Azevedo, Oryn Tal e Suri Venn com os dados das fichas da missão. INSERT INTO escolhe a tabela e as colunas; VALUES informa os valores na mesma ordem. Textos ficam entre aspas simples. Cada linha é um registro diferente.',
     expected: 'Exatamente três registros, com os seis campos iguais às fichas e ids 1, 2 e 3. O exemplo inclui as histórias completas.',
     example: INSERT_TRAVELERS_SQL,
-    hints: ['Associe os valores à ordem declarada: id, nome, especie, origem, destino, historia.', 'O exemplo contém as três linhas prontas. Separe os grupos de valores por vírgulas e termine com ponto e vírgula.', 'Se cadastrou dados incorretos ou extras, carregue o SQL de correção. Ele limpa apenas viajantes e insere as três fichas novamente.'],
+    hints: [
+      'Regra: Insira os dados dos três viajantes descritos nas fichas (Lia Azevedo, Oryn Tal e Suri Venn).',
+      'Sintaxe: Use INSERT INTO viajantes (id, nome, especie, origem, destino, historia) VALUES (...); com textos entre aspas simples.',
+      'Estrutura: INSERT INTO viajantes (...) VALUES (1, \'Lia Azevedo\', ...), (2, \'Oryn Tal\', ...), (3, \'Suri Venn\', ...);',
+    ],
   },
   {
     id: 'consultar', title: 'Conferir todos os cadastros', concept: 'SELECT e resultados',
     instruction: 'Consulte os seis campos dos três viajantes. SELECT escolhe colunas, FROM escolhe a tabela e * significa todas as colunas. Agora confira o que o banco devolve: criar dados não substitui consultá-los.',
     expected: 'Um único resultado completo com os seis campos e as três fichas. A ordem das colunas e das linhas pode variar.',
     example: 'SELECT * FROM viajantes;',
-    hints: ['Use SELECT e FROM para ler o cadastro que acabou de construir.', 'SELECT id, nome, especie, origem, destino, historia FROM viajantes também resolve.', 'Não limite a um viajante nem selecione só o nome. O objetivo pede os seis campos dos três registros.'],
+    hints: [
+      'Regra: Busque todos os campos dos viajantes cadastrados para inspecionar os dados.',
+      'Sintaxe: Use SELECT escolhendo as colunas (ou *) e FROM especificando a tabela viajantes.',
+      'Estrutura: SELECT * FROM ___;',
+    ],
   },
   {
     id: 'relacionar', title: 'Preparar as próximas verificações', concept: 'Identificadores e relações',
     instruction: 'Consulte apenas id e nome dos três viajantes. Em documentos, vistos, analises_biologicas, exames e viagens, viajante_id apontará para viajantes.id: essa é uma chave estrangeira. Um viajante poderá ter vários exames ou vistos. Conheça esses campos no glossário; as tabelas complementares serão adicionadas no próximo nível.',
     expected: 'Um resultado completo com duas colunas: id e nome, para os três viajantes. Não crie as tabelas futuras nesta tarefa.',
     example: 'SELECT id, nome FROM viajantes;',
-    hints: ['O id é a identidade do registro, mesmo quando duas pessoas têm nomes parecidos.', 'Escolha id e nome em SELECT e informe viajantes em FROM.', 'Compare os ids nas fichas. Futuramente o mesmo número aparecerá em viajante_id nas tabelas relacionadas.'],
+    hints: [
+      'Regra: Projete apenas as colunas de identificação e nome de todos os viajantes cadastrados.',
+      'Sintaxe: Especifique id e nome separados por vírgula na cláusula SELECT a partir da tabela viajantes.',
+      'Estrutura: SELECT ___, ___ FROM viajantes;',
+    ],
   },
 ];
 

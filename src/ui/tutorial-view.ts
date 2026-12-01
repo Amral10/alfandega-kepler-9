@@ -16,7 +16,7 @@ export function tutorialPresentation(vm: ViewModel): string {
     </section><aside class="panel briefing-aside"><p class="eyebrow">SEU PRIMEIRO TURNO</p>
       <dl><div><dt>Tempo inicial</dt><dd>${formatTime(LEVELS[0].durationSeconds)}</dd></div><div><dt>Viajantes</dt><dd>${demo.travelers.length}</dd></div><div><dt>Tabelas ao iniciar</dt><dd>Nenhuma</dd></div><div><dt>Objetivos</dt><dd>${TUTORIAL_STEPS.length} tarefas guiadas</dd></div></dl>
       <p class="small muted">O relógio só começa após a conexão. Você pode corrigir comandos e consultar o glossário durante a partida. O progresso é salvo neste navegador; o tempo continua correndo fora da página.</p>
-      <p class="small muted">Não é preciso saber SQL para começar: carregue os exemplos no editor e execute-os. As fichas fornecem os dados e as histórias completas.</p>
+      <p class="small muted">Não é preciso saber SQL para começar: use as dicas graduais e consulte a sintaxe no glossário. As fichas fornecem os dados e as histórias completas.</p>
     </aside></div>
     ${vm.error ? `<p class="error" role="alert">${escape(vm.error)}</p>` : ''}
     <button class="primary" data-action="begin" ${vm.loading ? 'disabled' : ''}>${vm.loading ? 'Preparando banco vazio…' : 'Iniciar nível fácil ↗'}</button>
@@ -31,10 +31,8 @@ export function tutorialPanel(vm: ViewModel): string {
     <ol class="tutorial-track" aria-label="Progresso do tutorial">${TUTORIAL_STEPS.map((s, i) => `<li class="${progress.completed.has(s.id) ? 'done' : i === progress.position ? 'active' : ''}" ${i === progress.position ? 'aria-current="step"' : ''}><span>${progress.completed.has(s.id) ? '✓' : i + 1}</span><span class="sr-only">${escape(s.title)}${progress.completed.has(s.id) ? ', concluída' : ''}</span></li>`).join('')}</ol>
     <h2 id="titulo-tarefa">${step.title}</h2><p class="tutorial-concept">${step.concept}</p>
     <p>${step.instruction}</p><div class="tutorial-expected"><strong>O que vamos conferir</strong><p>${step.expected}</p></div>
-    <details class="tutorial-example"><summary>Ver SQL de exemplo</summary><pre><code>${escape(step.example)}</code></pre></details>
-    <div class="tutorial-actions"><button class="secondary" data-action="tutorial-example" ${vm.busy ? 'disabled' : ''}>Usar exemplo da tarefa</button><button class="text-button" data-action="hint" ${progress.hintsRevealed >= step.hints.length ? 'disabled' : ''}>${progress.hintsRevealed ? 'Próxima dica' : 'Preciso de uma dica'} (${progress.hintsRevealed}/${step.hints.length})</button></div>
+    <div class="tutorial-actions"><button class="secondary" data-action="hint" ${progress.hintsRevealed >= step.hints.length ? 'disabled' : ''}>${progress.hintsRevealed ? 'Próxima dica' : 'Pedir dica'} (${progress.hintsRevealed}/${step.hints.length})</button></div>
     ${progress.hintsRevealed ? `<ol class="tutorial-hints">${step.hints.slice(0, progress.hintsRevealed).map(hint => `<li>${escape(hint)}</li>`).join('')}</ol>` : ''}
-    ${step.id !== 'banco-vazio' ? `<details class="tutorial-repair"><summary>Preciso corrigir o cadastro</summary><p class="small muted">O SQL de correção ${step.id === 'criar-tabela' ? 'recria a tabela viajantes' : step.id === 'cadastrar' ? 'limpa e preenche viajantes' : 'recria e preenche viajantes e faz a consulta da tarefa'}. O tempo e as tarefas já concluídas continuam. Confira o comando antes de executá-lo.</p><button class="text-button" data-action="tutorial-correction" ${vm.busy ? 'disabled' : ''}>Carregar SQL de correção ↗</button></details>` : ''}
     <div class="tutorial-feedback ${progress.feedback?.satisfied ? 'satisfied' : ''}" role="status">${progress.feedback ? escape(progress.feedback.message) : 'Execute um comando para verificar este objetivo.'}</div>
     <button class="primary tutorial-next" data-action="advance" ${vm.busy || !progress.feedback?.satisfied ? 'disabled' : ''}>${progress.position === TUTORIAL_STEPS.length - 1 ? 'Concluir nível fácil' : 'Próxima tarefa'} →</button>
   </section>`;
@@ -60,7 +58,7 @@ export function tutorialSummary(vm: ViewModel): string {
     <p class="lead">${complete ? 'Você criou o cadastro, inseriu três viajantes e consultou os registros. Também conheceu os vínculos com documentos, vistos e exames.' : 'O nível não foi concluído. Você pode começar de novo com o banco vazio, novas dicas e o tempo completo.'}</p>
     <div class="summary-stats"><div><strong>${vm.tutorial.completed.size}/${TUTORIAL_STEPS.length}</strong><span>tarefas concluídas</span></div><div><strong>${vm.successes}</strong><span>execuções sem erro SQL</span></div><div><strong>${formatTime(vm.session.remaining())}</strong><span>tempo restante</span></div></div>
     <ul class="learning-list">${TUTORIAL_STEPS.map(step => `<li><span>${vm.tutorial.completed.has(step.id) ? '✓' : '○'}</span>${step.concept}</li>`).join('')}</ul>
-    <p class="muted">${complete ? 'Conclusão registrada na campanha. O nível médio já está disponível: uma atualização oficial trará o banco completo para a fiscalização.' : 'Os exemplos continuam disponíveis na próxima tentativa. Erros fazem parte do aprendizado.'}</p>
+    <p class="muted">${complete ? `Conclusão registrada na campanha com ${vm.tutorial.hintsRevealed} dica(s) ativada(s). O nível médio já está disponível: uma atualização oficial trará o banco completo para a fiscalização.` : 'As dicas continuam disponíveis na próxima tentativa. Erros fazem parte do aprendizado.'}</p>
     <div class="hero-actions"><button class="primary" data-action="restart" ${vm.busy ? 'disabled' : ''}>${vm.busy ? 'Recuperando banco…' : complete ? 'Praticar novamente ↗' : 'Tentar novamente ↗'}</button><button class="secondary" data-action="levels" ${vm.busy ? 'disabled' : ''}>Ver os níveis</button></div>
     ${complete ? '<button class="primary" data-action="medium">Continuar para o nível médio ↗</button>' : ''}
   </main>`;

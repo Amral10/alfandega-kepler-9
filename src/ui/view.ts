@@ -54,7 +54,7 @@ function levelCards(vm: ViewModel): string {
     'Investigue documentos, consulte regras e registre os vereditos de entrada.',
     'Conecte pistas entre tabelas e encontre padrões que uma consulta simples não revela.',
   ];
-  const concepts = ['CREATE TABLE / INSERT / SELECT', 'WHERE / ORDER BY / UPDATE', 'JOIN / GROUP BY / DISTINCT'];
+  const concepts = ['CREATE TABLE / INSERT / SELECT', 'WHERE / ORDER BY / UPDATE', 'JOIN / GROUP BY / COUNT'];
   return LEVELS.map((level, i) => `<article class="level-card"><div class="card-top"><span class="level-number">0${i + 1}</span><span class="badge">${level.available ? (level.id === 'facil' ? vm.easyCompleted : level.id === 'medio' ? vm.mediumCompleted : vm.advancedCompleted) ? 'CONCLUÍDO NESTA VISITA' : 'DISPONÍVEL' : 'EM DESENVOLVIMENTO'}</span></div><p class="eyebrow">${['FÁCIL', 'MÉDIO', 'AVANÇADO'][i]} <span class="muted">/ ${level.durationSeconds / 60} MIN*</span></p><h3>${level.title}</h3><p>${descriptions[i]}</p><code>${concepts[i]}</code><button ${level.available ? `data-action="${level.id === 'medio' ? 'medium' : level.id === 'avancado' ? 'advanced' : 'easy'}"` : 'disabled'} aria-label="${level.available ? `Iniciar nível ${level.id === 'medio' ? 'médio' : level.id === 'avancado' ? 'avançado' : 'fácil'}` : `Nível ${level.id} ainda não disponível`}">${level.available ? `Iniciar nível ${level.id === 'medio' ? 'médio' : level.id === 'avancado' ? 'avançado' : 'fácil'}` : 'Disponível em breve'} <span aria-hidden="true">↗</span></button></article>`).join('');
 }
 function levels(vm: ViewModel): string {

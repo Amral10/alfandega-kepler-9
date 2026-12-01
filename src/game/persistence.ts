@@ -7,7 +7,7 @@ import type { SqlCheckpoint } from '../sql/checkpoint';
 import { inspectionContent, isInspection } from '../content/inspection';
 export const SAVE_KEY='kepler9.progress';
 export const SAVE_VERSION=1;
-export const CONTENT_VERSION='1.0';
+export const CONTENT_VERSION='1.1';
 export interface StoragePort {getItem(key:string):string|null;setItem(key:string,value:string):void;removeItem(key:string):void}
 export interface SavedGame {
  mode:BankMode; screen:'inicio'|'niveis'|'campanha'|'posto'|'resultado';
@@ -20,7 +20,7 @@ export interface SaveData {campaign:CampaignProgress;game:SavedGame|null;savedAt
 export type LoadResult={kind:'none'}|{kind:'ok';data:SaveData}|{kind:'error';message:string};
 const modes=['demo','facil','medio','avancado'];
 const reasons=['regular','identidade','visto','biologia','exame','historico'];
-const features=['SELECT','WHERE','AS','AND','OR','NOT','ORDER BY','LIMIT','INSERT INTO','UPDATE','DELETE','JOIN','INNER JOIN','LEFT JOIN','GROUP BY','COUNT','DISTINCT','HAVING'];
+const features=['SELECT','WHERE','AS','AND','OR','NOT','ORDER BY','LIMIT','INSERT INTO','UPDATE','DELETE','JOIN','INNER JOIN','LEFT JOIN','GROUP BY','COUNT','DISTINCT','SUM','AVG','MIN','MAX','HAVING'];
 const phases=['em-andamento','encerrada'];
 const levelIds=['facil','medio','avancado'];
 function object(value:unknown):value is Record<string,unknown>{return !!value&&typeof value==='object'&&!Array.isArray(value);}
@@ -35,9 +35,9 @@ export function decodeBytes(value:string):Uint8Array {
  return Uint8Array.from(atob(value),c=>c.charCodeAt(0));
 }
 function validateInspection(value:unknown,mode:BankMode):void {
- assert(object(value)&&value.level===mode&&integer(value.index,0,6)&&typeof value.investigated==='boolean'&&['insert','update','delete','final-insert','ready'].includes(String(value.practice))&&text(value.feedback,2000));
- assert(list(value.learned,features,features.length)&&Array.isArray(value.receipts)&&value.receipts.length===value.index&&Array.isArray(value.drafts)&&value.drafts.length<=10000);
  const travelers=inspectionContent(mode).travelers;
+ assert(object(value)&&value.level===mode&&integer(value.index,0,travelers.length)&&typeof value.investigated==='boolean'&&['insert','update','delete','final-insert','ready'].includes(String(value.practice))&&text(value.feedback,2000));
+ assert(list(value.learned,features,features.length)&&Array.isArray(value.receipts)&&value.receipts.length===value.index&&Array.isArray(value.drafts)&&value.drafts.length<=10000);
  value.receipts.forEach((r:unknown,i:number)=>{
   assert(object(r)&&r.travelerId===travelers[i].id&&text(r.name,200)&&typeof r.approved==='boolean'&&typeof r.expectedApproved==='boolean'&&reasons.includes(String(r.reason))&&reasons.includes(String(r.expectedReason)));
   assert(typeof r.correct==='boolean'&&typeof r.decisionCorrect==='boolean'&&typeof r.reasonCorrect==='boolean'&&r.correct===(r.decisionCorrect&&r.reasonCorrect)&&r.points===(r.decisionCorrect?10:0)+(r.reasonCorrect?5:0)&&Array.isArray(r.evidence)&&r.evidence.length<=10&&r.evidence.every(e=>text(e,1000)));
@@ -49,8 +49,9 @@ export function validateSaveData(value:unknown,now=Date.now()):asserts value is 
  const campaign=value.campaign;
  assert(list(campaign.completed,levelIds,3)&&object(campaign.results));
  for(const [id,r]of Object.entries(campaign.results)){
-  assert(levelIds.includes(id)&&object(r)&&typeof r.completed==='boolean'&&integer(r.points,0,90)&&integer(r.correct,0,6)&&integer(r.errors,0,6)&&integer(r.pending,0,6)&&integer(r.endedAt)&&['manual','tempo','concluido'].includes(String(r.reason))&&Array.isArray(r.objectives)&&r.objectives.length<=20&&r.objectives.every(o=>text(o,100)));
-  if(id!=='facil')assert(Number(r.correct)+Number(r.errors)+Number(r.pending)===6);
+  const travelerCount=id==='medio'||id==='avancado'?inspectionContent(id).travelers.length:6;
+  assert(levelIds.includes(id)&&object(r)&&typeof r.completed==='boolean'&&integer(r.points,0,id==='facil'?90:travelerCount*15)&&integer(r.correct,0,travelerCount)&&integer(r.errors,0,travelerCount)&&integer(r.pending,0,travelerCount)&&integer(r.endedAt)&&['manual','tempo','concluido'].includes(String(r.reason))&&Array.isArray(r.objectives)&&r.objectives.length<=20&&r.objectives.every(o=>text(o,100)));
+  if(id!=='facil')assert(Number(r.correct)+Number(r.errors)+Number(r.pending)===travelerCount);
  }
  for(const id of campaign.completed)assert(Object.hasOwn(campaign.results,id));
  if(value.game===null)return;
