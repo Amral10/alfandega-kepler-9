@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import initSqlJs,{type SqlJsStatic} from 'sql.js';
 import {SqlEngine} from '../src/sql/engine';
-import {Session,LEVELS} from '../src/game/session';
+import {Session,durationFor} from '../src/game/session';
 import {TutorialProgress} from '../src/game/tutorial';
 import {newCampaign,recordLevel,campaignTotals} from '../src/game/campaign';
 import {SAVE_KEY,readProgress,writeProgress,clearProgress,encodeBytes,checksum,checkpointFromSave,type SaveData,type StoragePort} from '../src/game/persistence';
@@ -18,7 +18,7 @@ class MemoryStorage implements StoragePort {
  removeItem(k:string){if(this.blocked)throw new Error('blocked');this.values.delete(k);}
 }
 function data(mode:BankMode='facil'):SaveData {
- const e=new SqlEngine(SQL,undefined,mode);const s=new Session(mode==='demo'?600:LEVELS.find(l=>l.id===mode)!.durationSeconds);s.start(1000);
+ const e=new SqlEngine(SQL,undefined,mode);const s=new Session(durationFor(mode));s.start(1000);
  return {savedAt:1100,campaign:newCampaign(),game:{mode,screen:'posto',session:s.serialize(),tutorial:new TutorialProgress().serialize(),checkpoint:{mode,bytes:encodeBytes(e.export()),medium:e.exportMediumState()},sql:'SELECT 1',selectedTraveler:0,history:[],attempts:0,successes:0}};
 }
 function mutate(storage:MemoryStorage,fn:(value:any)=>void) {
@@ -34,6 +34,28 @@ test('salva e restaura todos os modos com bytes e tags coerentes',()=>{
   assert.equal(restored.exportMediumState()?.level,mode==='medio'||mode==='avancado'?mode:undefined);
   assert.deepEqual(loaded.data.game.session,original.game!.session);
  }
+});
+test('reabre a demonstração expirada do salvamento antigo sem descartar o banco',()=>{
+ const storage=new MemoryStorage();
+ const saved=data('demo');
+ const session=new Session(600);
+ session.start(1000);
+ session.tick(601000);
+ saved.savedAt=601000;
+ saved.game!.session=session.serialize();
+ saved.game!.screen='resultado';
+ writeProgress(storage,saved);
+
+ const loaded=readProgress(storage,999999);
+ assert.equal(loaded.kind,'ok');
+ if(loaded.kind!=='ok'||!loaded.data.game)throw new Error('Demonstração não restaurada.');
+ const game=loaded.data.game;
+ assert.equal(game.screen,'posto');
+ assert.equal(game.session.phase,'em-andamento');
+ assert.equal(game.session.durationSeconds,null);
+ assert.equal(game.session.reason,null);
+ assert.equal(Session.restore(game.session).tick(999999),false);
+ assert.ok(game.checkpoint.bytes===saved.game!.checkpoint.bytes,'O banco salvo deve ser preservado byte a byte.');
 });
 test('restaurar não reinicia relógio e bloqueia turno expirado',()=>{
  const original=data('medio');const s=Session.restore(original.game!.session);

@@ -11,6 +11,7 @@ export const SAVE_KEY='kepler9.progress';
 export const INFINITE_SAVE_KEY='kepler9.infinito';
 export const SAVE_VERSION=1;
 export const CONTENT_VERSION='1.1';
+const LEGACY_DEMO_DURATION_SECONDS = 600;
 export interface StoragePort {getItem(key:string):string|null;setItem(key:string,value:string):void;removeItem(key:string):void}
 export interface SavedGame {
  mode:BankMode; screen:'inicio'|'niveis'|'campanha'|'posto'|'resultado';
@@ -65,7 +66,7 @@ export function validateSaveData(value:unknown,now=Date.now()):asserts value is 
  const g=value.game;assert(object(g)&&modes.includes(String(g.mode))&&['inicio','niveis','campanha','posto','resultado'].includes(String(g.screen))&&object(g.session)&&object(g.checkpoint));
  const mode=g.mode as BankMode;const s=g.session;
  const duration=durationFor(mode);
- assert(s.durationSeconds===duration&&phases.includes(String(s.phase))&&integer(s.startedAt)&&Number(s.startedAt)<=Number(value.savedAt));
+ assert((s.durationSeconds===duration||(mode==='demo'&&s.durationSeconds===LEGACY_DEMO_DURATION_SECONDS))&&phases.includes(String(s.phase))&&integer(s.startedAt)&&Number(s.startedAt)<=Number(value.savedAt));
  if(s.phase==='em-andamento')assert(s.endedAt===null&&s.reason===null);
  else assert(integer(s.endedAt,Number(s.startedAt))&&Number(s.endedAt)<=Number(value.savedAt)&&['manual','tempo','concluido'].includes(String(s.reason)));
  assert(object(g.tutorial)&&Array.isArray(g.tutorial.completed));
@@ -88,6 +89,17 @@ export function readProgress(storage:StoragePort,now=Date.now(),key=SAVE_KEY):Lo
   assert(object(parsed)&&parsed.version===SAVE_VERSION&&parsed.contentVersion===CONTENT_VERSION&&typeof parsed.body==='string'&&parsed.checksum===checksum(parsed.body));
   const data:unknown=JSON.parse(parsed.body);validateSaveData(data,now);
   assert(key===INFINITE_SAVE_KEY ? data.game?.mode==='infinito' : data.game?.mode!=='infinito');
+  if (data.game?.mode === 'demo') {
+   const { session } = data.game;
+   session.durationSeconds = null;
+   if (session.reason === 'tempo') {
+    session.phase = 'em-andamento';
+    session.endedAt = null;
+    session.reason = null;
+    if (data.game.screen === 'resultado') data.game.screen = 'posto';
+   }
+   if (data.game.screen === 'resultado') data.game.screen = 'niveis';
+  }
   return {kind:'ok',data};
  }catch{return {kind:'error',message:'O salvamento local está corrompido, indisponível ou incompatível. Você pode iniciar outra partida ou reiniciar a campanha para apagar esses dados.'};}
 }

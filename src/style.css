@@ -223,6 +223,8 @@ details > p, details > ul { margin-top: .55rem; }
 @media (min-width: 761px) {
   .workspace:has(.console.is-split) { grid-template-columns: clamp(12rem, 21vw, 18rem) minmax(0, 1fr); }
 }
+.workspace > .demo-guide { grid-column: 1 / -1; grid-row: auto; }
+.demo-guide p:last-child { margin-bottom: 0; }
 .traveler-column { display: grid; min-width: 0; gap: .8rem; }
 .queue { grid-column: 1 / -1; padding: .6rem .8rem; background: var(--screen); border: var(--outline); border-radius: .6rem; }
 .queue ol { padding-inline-start: 1.4rem; margin-top: .35rem; }

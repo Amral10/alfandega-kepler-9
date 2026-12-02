@@ -6,11 +6,9 @@ export const LEVELS: readonly LevelConfig[] = [
   { id: 'medio', title: 'Controlar a fronteira', durationSeconds: 900, available: true },
   { id: 'avancado', title: 'Cruzar evidências', durationSeconds: 1200, available: true },
 ];
-export const DEMO_DURATION_SECONDS = 600;
-
-export function durationFor(mode: BankMode): number {
+export function durationFor(mode: BankMode): number | null {
   if (mode === 'infinito') return INFINITE_DURATION_SECONDS;
-  return LEVELS.find(level => level.id === mode)?.durationSeconds ?? DEMO_DURATION_SECONDS;
+  return LEVELS.find(level => level.id === mode)?.durationSeconds ?? null;
 }
 
 export class Session {
@@ -19,7 +17,7 @@ export class Session {
   endedAt: number | null = null;
   reason: EndReason | null = null;
 
-  constructor(readonly durationSeconds = DEMO_DURATION_SECONDS) {}
+  constructor(readonly durationSeconds: number | null = null) {}
 
   serialize() { return { durationSeconds:this.durationSeconds, phase:this.phase, startedAt:this.startedAt, endedAt:this.endedAt, reason:this.reason }; }
   static restore(data: ReturnType<Session['serialize']>): Session {
@@ -35,7 +33,7 @@ export class Session {
   }
 
   addBonusSeconds(seconds = 60, maxTotalSeconds?: number, now = Date.now()): void {
-    if (this.phase !== 'em-andamento' || this.startedAt === null) return;
+    if (this.phase !== 'em-andamento' || this.startedAt === null || this.durationSeconds === null) return;
     const maxRemaining = maxTotalSeconds ?? this.durationSeconds;
     const elapsedMs = (this.endedAt ?? now) - this.startedAt;
     const currentRemainingMs = Math.max(0, this.durationSeconds * 1000 - elapsedMs);
@@ -44,8 +42,8 @@ export class Session {
     this.startedAt = now - (this.durationSeconds * 1000 - newRemainingMs);
   }
 
-  remaining(now = Date.now()): number {
-    if (this.startedAt === null) return this.durationSeconds;
+  remaining(now = Date.now()): number | null {
+    if (this.durationSeconds === null || this.startedAt === null) return this.durationSeconds;
     return Math.min(this.durationSeconds, Math.max(0, Math.ceil((this.durationSeconds * 1000 - ((this.endedAt ?? now) - this.startedAt)) / 1000)));
   }
 
@@ -65,6 +63,7 @@ export class Session {
   }
 }
 
-export function formatTime(seconds: number): string {
+export function formatTime(seconds: number | null): string {
+  if (seconds === null) return 'Sem limite';
   return `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${Math.floor(seconds % 60).toString().padStart(2, '0')}`;
 }

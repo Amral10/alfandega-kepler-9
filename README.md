@@ -28,7 +28,7 @@ O build inclui JavaScript, CSS e o SQLite WebAssembly localmente, além do aviso
 
 - Menu inicial ilustrado, seleção de turnos em mapa orbital, apresentação por rádio, cabine de fiscalização, manual, resultados e campanha.
 - Três viajantes na demonstração e no tutorial, seis no médio e quatro no avançado, com histórias, espécies, origens e destinos diferentes.
-- Demonstração com oito tabelas relacionadas e data de referência de **15/06/2186**.
+- Demonstração para explorar oito tabelas e experimentar SQL livremente, sem tarefas obrigatórias. A data de referência para os vistos é **15/06/2186**.
 - Nível fácil com banco inicialmente vazio, cinco tarefas e glossário.
 - Conferência do esquema, dos registros reais e dos resultados SQL, aceitando consultas equivalentes.
 - Resumo de aprendizado e conclusão dos três níveis salvos neste navegador.
@@ -36,7 +36,7 @@ O build inclui JavaScript, CSS e o SQLite WebAssembly localmente, além do aviso
 - SQLite real via sql.js, executado em um Web Worker.
 - Erros explicados, cancelamento manual e limite automático de cinco segundos por execução.
 - Recuperação do banco a partir da última execução concluída e reinício sem recarregar a página.
-- Cronômetros separados: dez minutos na demonstração, vinte no fácil, quinze no médio e vinte no avançado.
+- Cronômetros separados: vinte minutos no fácil, quinze no médio e vinte no avançado. A demonstração é livre de cronômetro.
 - No médio: fila de atendimento, regulamento progressivo, rascunhos por SQL, confirmação, proteção de dados e feedback com pontuação.
 - Salvamento versionado do banco, fila, vereditos, editor e relógio; retomada após recarga.
 - Resumo da campanha com objetivos SQL, acertos, erros e pendências; reinício por nível ou de toda a campanha.
@@ -118,7 +118,7 @@ Os testes usam `node:test`, SQLite real e um loader TypeScript pequeno, sem exig
 
 | Configuração | Valor inicial | Local |
 | --- | --- | --- |
-| Demonstração | 10 minutos | `src/game/session.ts` |
+| Demonstração | Sem limite de tempo | `src/game/session.ts` |
 | Fácil, disponível | 20 minutos | `src/game/session.ts` |
 | Médio, disponível | 15 minutos | `src/game/session.ts` |
 | Avançado, disponível | 20 minutos | `src/game/session.ts` |
@@ -153,7 +153,7 @@ tests/                 testes automatizados e loader TypeScript
 
 O salvamento automático usa `localStorage`, chave `kepler9.progress`, formato 1 e conteúdo 1.1. Guarda a campanha e um checkpoint do turno atual em um único registro, incluindo banco SQLite, modo, fila, rascunhos, recibos, objetivos, editor e início do relógio. Salvamentos anteriores ainda podem ser retomados. Dados ausentes iniciam uma campanha nova; dados incompatíveis ou corrompidos mostram aviso e opção de reinício. Uma falha de armazenamento preserva o último registro válido e avisa que a partida atual pode não ser retomada. Veja os detalhes em [arquitetura](docs/arquitetura.md).
 
-O relógio continua transcorrendo com a página fechada. Recarregar não repõe o tempo; um turno expirado é restaurado encerrado. A execução em andamento não é salva: conserva-se a última execução concluída. Sair do posto pela navegação encerra o turno. Reiniciar um nível abre sua apresentação e substitui seu banco ao começar; o histórico de conclusão dos outros níveis permanece. Reiniciar a campanha pede confirmação e remove o progresso local.
+Nos turnos com cronômetro, o relógio continua transcorrendo com a página fechada. Recarregar não repõe o tempo; um turno expirado é restaurado encerrado. A execução em andamento não é salva: conserva-se a última execução concluída. Sair do posto pela navegação encerra o turno. Na demonstração, **Voltar aos níveis** abre direto a seleção. Se a demonstração já estava salva, **Reiniciar** carrega os dados de exemplo atualizados. Reiniciar um nível abre sua apresentação e substitui seu banco ao começar; o histórico de conclusão dos outros níveis permanece. Reiniciar a campanha pede confirmação e remove o progresso local.
 
 A campanha exibe o resultado da última tentativa de cada nível. Conclusões anteriores permanecem marcadas ao praticar novamente. No fácil são avaliadas cinco tarefas; médio tem seis viajantes (90 pontos) e avançado quatro (60 pontos), somando até 150 pontos na campanha de fiscalização. Decisão, motivo, objetivos SQL e viajantes pendentes são avaliados separadamente.
 

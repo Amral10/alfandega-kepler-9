@@ -8,6 +8,7 @@ export const back = (action: 'home' | 'levels') =>
   `<button class="secondary back" data-action="${action}">← Voltar</button>`;
 
 export function briefing(vm: ViewModel, title: string, mission: string, details: string, backAction: 'home' | 'levels' = 'levels'): string {
+  const isDemo = vm.mode === 'demo';
   return `<main id="conteudo" tabindex="-1" class="briefing scene-page">
     ${back(backAction)}
     <section class="radio">
@@ -15,10 +16,10 @@ export function briefing(vm: ViewModel, title: string, mission: string, details:
       <div class="radio-copy">
         <h1>${title}</h1>
         <p class="lead">${mission}</p>
-        <p class="brief-clock"><span aria-hidden="true">◷</span> ${formatTime(vm.session.durationSeconds)} <span class="sr-only">de duração inicial</span></p>
-        <details><summary>Detalhes da missão</summary>${details}</details>
+        ${isDemo ? details : `<p class="brief-clock"><span aria-hidden="true">◷</span> ${formatTime(vm.session.durationSeconds)} <span class="sr-only">de duração inicial</span></p>
+          <details><summary>Detalhes da missão</summary>${details}</details>`}
         ${vm.error ? `<p class="error" role="alert">${escape(vm.error)}</p>` : ''}
-        <button class="primary" data-action="begin" ${vm.loading ? 'disabled' : ''}>${vm.loading ? 'Preparando terminal…' : 'Assumir o posto'}</button>
+        <button class="primary" data-action="begin" ${vm.loading ? 'disabled' : ''}>${vm.loading ? 'Preparando terminal…' : isDemo ? 'Abrir demonstração' : 'Assumir o posto'}</button>
       </div>
     </section>
   </main>`;

@@ -30,7 +30,7 @@
 
 ## Execução e recuperação
 
-Ao assumir o posto, o cliente cria um worker e solicita a inicialização. O worker monta o cenário da demonstração, cria um banco vazio para o fácil ou instala o banco oficial do médio e devolve o banco serializado; esse checkpoint permanece na memória da interface. Só então a sessão começa a contar tempo.
+Ao assumir o posto, o cliente cria um worker e solicita a inicialização. O worker monta o cenário da demonstração, cria um banco vazio para o fácil ou instala o banco oficial do médio e devolve o banco serializado; esse checkpoint permanece na memória da interface. Só então a sessão começa. A contagem de tempo se aplica aos modos com cronômetro.
 
 Para cada execução, a engine abre uma cópia do checkpoint e executa as instruções reais do script. Resultados respeitam o orçamento compartilhado de linhas; erros descartam a cópia. Scripts com uma transação explícita ainda aberta são rejeitados, evitando que uma exportação reverta dados silenciosamente.
 

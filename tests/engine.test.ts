@@ -2,6 +2,7 @@ import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import initSqlJs, { type SqlJsStatic } from 'sql.js';
+import { demo } from '../src/content/demo';
 import { SqlEngine } from '../src/sql/engine';
 import { MAX_ROWS } from '../src/sql/protocol';
 
@@ -22,6 +23,17 @@ test('executa SQL real com filtro, alias, ordenação e junção', () => {
   const engine = new SqlEngine(SQL);
   assert.deepEqual(query(engine, "SELECT v.nome AS pessoa, vistos.destino FROM viajantes v JOIN vistos ON v.id = vistos.viajante_id WHERE vistos.destino='Europa' ORDER BY pessoa DESC"), [['Suri Venn', 'Europa'], ['Lia Azevedo', 'Europa']]);
   assert.equal(query(engine, 'PRAGMA foreign_key_check').length, 0);
+});
+
+test('associa a exigência de visto ao destino e só aponta o viajante 2 como vencido', () => {
+  const engine = new SqlEngine(SQL);
+  const visaStatus = query(engine, `
+    SELECT viajantes.id, restricoes.destino, vistos.validade < '${demo.referenceDate}' AS vencido
+    FROM viajantes
+    JOIN vistos ON vistos.viajante_id = viajantes.id
+    JOIN restricoes ON restricoes.destino = vistos.destino AND restricoes.tipo = 'visto'
+    ORDER BY viajantes.id`);
+  assert.deepEqual(visaStatus, [[1, 'Europa', 0], [2, 'Titã', 1], [3, 'Europa', 0]]);
 });
 
 test('erro de sintaxe não modifica o checkpoint nem impede uma próxima consulta', () => {

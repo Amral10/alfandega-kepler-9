@@ -201,7 +201,10 @@ function render(focusMain = false): void {
 }
 function navigate(screen: Screen): void {
   if (vm.loading || vm.busy) return;
-  if (vm.session.phase === 'em-andamento') finish();
+  if (vm.session.phase === 'em-andamento') {
+    if (vm.mode === 'demo') vm.session.finish();
+    else finish();
+  }
   vm.screen = screen;
   render(true);
 }
@@ -294,7 +297,7 @@ async function execute(): Promise<void> {
   }
 }
 function prepare(mode: BankMode): void {
-  if (vm.session.phase === 'em-andamento') { finish(); return; }
+  if (vm.session.phase === 'em-andamento' && vm.mode !== 'demo') { finish(); return; }
   vm.mode = mode;
   if (mode !== 'infinito') vm.infiniteDay = undefined;
   vm.session = new Session(durationFor(mode));
@@ -321,7 +324,9 @@ async function confirmVerdict(): Promise<void> {
   if (!isInspection(vm.mode) || vm.busy || !canConfirmMedium(vm.medium) || vm.session.phase !== 'em-andamento') return;
   if (vm.session.tick()) { vm.screen = 'resultado'; render(true); return; }
   const traveler = inspectionContent(vm.mode, vm.infiniteDay).travelers[vm.medium!.index];
-  const deadline = vm.session.startedAt! + vm.session.durationSeconds * 1000;
+  const { startedAt, durationSeconds } = vm.session;
+  if (startedAt === null || durationSeconds === null) return;
+  const deadline = startedAt + durationSeconds * 1000;
   vm.busy = true; vm.error = ''; render();
   try {
     vm.medium = await sql.confirm(traveler.id, deadline);
@@ -467,9 +472,10 @@ setInterval(() => {
     return;
   }
   const clock = document.getElementById('clock');
-  if (clock) {
-    clock.textContent = formatTime(vm.session.remaining());
-    clock.classList.toggle('urgent', vm.session.remaining() <= 60);
+  const remaining = vm.session.remaining();
+  if (clock && remaining !== null) {
+    clock.textContent = formatTime(remaining);
+    clock.classList.toggle('urgent', remaining <= 60);
   }
 }, 250);
 render();

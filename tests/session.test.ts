@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Session, formatTime } from '../src/game/session';
+import { Session, durationFor, formatTime } from '../src/game/session';
 import { evaluateVerdict } from '../src/game/evaluation';
-import { escape } from '../src/ui/view';
+import { escape, renderView, type ViewModel } from '../src/ui/view';
+import { TutorialProgress } from '../src/game/tutorial';
 import { explainSqlError } from '../src/sql/errors';
 
 test('não conta apresentação e expira pelo tempo real mesmo sem ticks intermediários', () => {
@@ -17,6 +18,40 @@ test('não conta apresentação e expira pelo tempo real mesmo sem ticks interme
   assert.equal(session.remaining(50000), 0);
   session.start(50000);
   assert.equal(session.phase, 'encerrada');
+});
+
+test('demonstração continua disponível depois de horas e pode ser fechada manualmente', () => {
+  const session = new Session(durationFor('demo'));
+  session.start(1000);
+  const later = 24 * 60 * 60 * 1000;
+  assert.equal(session.remaining(later), null);
+  assert.equal(session.tick(later), false);
+  assert.equal(session.phase, 'em-andamento');
+  session.finish('manual', later);
+  assert.equal(session.phase, 'encerrada');
+  assert.equal(session.reason, 'manual');
+});
+
+test('apresentação e terminal da demonstração orientam a exploração sem cronômetro', () => {
+  const view: ViewModel = {
+    mode: 'demo', screen: 'apresentacao', session: new Session(), tutorial: new TutorialProgress(),
+    deskTab: 'terminal', deskSecondary: null, deskLayout: 'side', schemaView: 'list',
+    easyCompleted: false, sql: '', selectedTraveler: 0, busy: false, loading: false,
+    connected: true, error: '', result: null, history: [], attempts: 0, successes: 0,
+  };
+  const briefing = renderView(view);
+  assert.match(briefing, /sem cronômetro, tarefas obrigatórias ou vereditos para entregar/);
+  assert.doesNotMatch(briefing, /brief-clock/);
+
+  const desk = renderView({ ...view, screen: 'posto' });
+  assert.match(desk, /Exploração livre/);
+  assert.match(desk, /SELECT \* FROM viajantes;/);
+  assert.match(desk, /vistos\.viajante_id/);
+  assert.match(desk, /data-action="levels">Voltar aos níveis/);
+  assert.doesNotMatch(desk, /role="timer"|data-action="finish"/);
+
+  const timedDesk = renderView({ ...view, screen: 'posto', mode: 'facil', session: new Session(1200) });
+  assert.match(timedDesk, /role="timer"[^>]*>20:00/);
 });
 
 test('encerra uma vez, congela relógio e nova sessão restaura o tempo', () => {

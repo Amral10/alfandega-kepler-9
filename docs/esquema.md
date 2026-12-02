@@ -35,7 +35,7 @@ No fácil, o glossário apresenta as outras tabelas como conteúdo futuro; ele n
 
 Lia Azevedo, humana da Terra, segue para Europa. Oryn Tal, neriano de Nereida, segue para Titã. Suri Venn, aureliana de Aurora, segue para Europa. Todos possuem documento, visto, análise, exame e registro de viagem. O visto de Oryn venceu em `2186-06-01`; os demais vencem em `2186-12-31`.
 
-Existem duas regras de visto na tabela `restricoes`. A tabela `vereditos` começa vazia. Nenhuma tabela armazena decisão esperada ou pontuação. A demonstração apresenta os dados para exploração e não avalia a entrada dos viajantes.
+A tabela `restricoes` registra uma exigência de visto por destino, para Europa e Titã. O campo `restricoes.id` identifica a regra. Para verificar um viajante, use `vistos.viajante_id` e compare `vistos.validade` com a data de referência `2186-06-15`. A tabela `vereditos` começa vazia. Nenhuma tabela armazena decisão esperada ou pontuação. A demonstração apresenta os dados para exploração e não avalia a entrada dos viajantes.
 
 A demonstração permite alterações livres. No médio, as permissões e os gatilhos do banco isolado restringem a escrita aos rascunhos do viajante atual. O índice parcial `veredito_final_unico` garante um veredito confirmado por viajante; rascunhos duplicados podem existir, mas impedem a confirmação até serem corrigidos.
 

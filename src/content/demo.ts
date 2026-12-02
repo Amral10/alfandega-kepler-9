@@ -4,7 +4,7 @@ export const demo: Scenario = {
   id: 'demonstracao-01',
   title: 'Primeiro contato',
   referenceDate: '2186-06-15',
-  briefing: 'O terminal acaba de ser instalado. Antes da abertura oficial da alfândega, conheça os registros de três viajantes e confira se a conexão com o banco está funcionando.',
+  briefing: 'Explore os registros de três viajantes e experimente comandos SQL no seu ritmo. A demonstração é livre, sem cronômetro, tarefas obrigatórias ou vereditos para entregar.',
   travelers: [
     { id: 1, nome: 'Lia Azevedo', especie: 'Humana', origem: 'Terra', destino: 'Europa', historia: 'Engenheira de sistemas a caminho dos observatórios sob o gelo. Traz uma carta da equipe que a espera em Europa.' },
     { id: 2, nome: 'Oryn Tal', especie: 'Neriano', origem: 'Nereida', destino: 'Titã', historia: 'Botânico que transporta sementes de sua lua natal. Pretende iniciar uma estufa na colônia de Titã.' },

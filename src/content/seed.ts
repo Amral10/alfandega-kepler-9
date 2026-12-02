@@ -12,5 +12,7 @@ export function seedDemo(db: Database): void {
     db.run('INSERT INTO exames VALUES (?, ?, ?, ?, ?, ?)', [traveler.id, traveler.id, 'Febre de Íon', 'negativo', '2186-06-14', '2186-06-30']);
     db.run('INSERT INTO viagens VALUES (?, ?, ?, ?)', [traveler.id, traveler.id, traveler.origem, '2186-06-10']);
   }
-  db.run("INSERT INTO restricoes VALUES (1, 'Europa', 'visto', 'Visto válido para o destino na data de referência.'), (2, 'Titã', 'visto', 'Visto válido para o destino na data de referência.')");
+  db.run(`INSERT INTO restricoes (destino, tipo, descricao)
+    SELECT DISTINCT destino, 'visto', 'O destino exige visto válido na data de referência.'
+    FROM viajantes ORDER BY destino`);
 }

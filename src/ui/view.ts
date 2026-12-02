@@ -7,7 +7,7 @@ import type { MediumState } from '../game/medium';
 import { inspectionContent, isInspection } from '../content/inspection';
 import { escape } from './html';
 export { escape } from './html';
-import { art, back, briefing, report, robot } from './scenes';
+import { art, back, briefing, robot } from './scenes';
 import { tutorialPanel, tutorialPresentation, tutorialReference, tutorialSummary } from './tutorial-view';
 import type { TutorialProgress } from '../game/tutorial';
 import type { BankMode, Traveler } from '../game/types';
@@ -105,7 +105,7 @@ function presentation(vm: ViewModel): string {
   if (vm.mode === 'facil') return tutorialPresentation(vm);
   if (isInspection(vm.mode)) return mediumPresentation(vm);
   return briefing(vm, 'Teste o terminal', escape(demo.briefing),
-    '<p>Explore o banco livremente. Reiniciar restaura os dados da demonstração.</p>');
+    '<p>Comece consultando os viajantes no Terminal SQL. Você pode voltar aos níveis quando quiser.</p>');
 }
 
 function resultTables(result: QueryResult | null): string {
@@ -222,6 +222,7 @@ function desk(vm: ViewModel): string {
   const documents = vm.documents?.find(entry => entry.travelerId === traveler?.id);
   const training = vm.mode === 'facil';
   const endless = vm.mode === 'infinito';
+  const isDemo = vm.mode === 'demo';
   const title = endless ? 'Modo Infinito' : inspection ? 'Fiscalização' : training ? 'Treinamento' : 'Demonstração';
   const progress = inspection ? `${endless ? `Dia ${vm.infiniteDay!.day} · ` : ''}Viajante ${index + 1} de ${travelers.length}`
     : training ? `Etapa ${vm.tutorial.position + 1} de ${TUTORIAL_STEPS.length}` : '';
@@ -230,14 +231,17 @@ function desk(vm: ViewModel): string {
       <h1>${title}</h1>
       ${progress ? `<p class="shift-progress">${progress}</p>` : ''}
       <div class="desk-controls">
-        <strong id="clock" role="timer" aria-label="Tempo restante">${formatTime(vm.session.remaining())}</strong>
-        <details class="shift-menu"><summary>Turno</summary>
+        ${isDemo ? '<button class="text-button" data-action="levels">Voltar aos níveis</button>'
+          : `<strong id="clock" role="timer" aria-label="Tempo restante">${formatTime(vm.session.remaining())}</strong>`}
+        <details class="shift-menu"><summary>${isDemo ? 'Opções' : 'Turno'}</summary>
           <div class="shift-options">
             <button class="text-button" data-action="help">Manual</button>
             ${endless ? '' : `<button class="text-button" data-action="restart" ${vm.busy ? 'disabled' : ''}>Reiniciar</button>`}
-            <button class="text-button" data-action="finish">Encerrar turno</button>
-            <p class="small muted">Sair do posto encerra o turno.</p>
-            <button class="text-button" data-action="levels">Níveis</button>
+            ${isDemo ? '' : `
+              <button class="text-button" data-action="finish">Encerrar turno</button>
+              <p class="small muted">Sair do posto encerra o turno.</p>
+              <button class="text-button" data-action="levels">Níveis</button>
+            `}
             <button class="secondary" data-action="infinite" ${vm.loading ? 'disabled' : ''}>Modo Infinito</button>
             <button class="text-button" data-action="campaign">Campanha</button>
             <button class="text-button" data-action="home">Menu principal</button>
@@ -246,6 +250,11 @@ function desk(vm: ViewModel): string {
       </div>
     </header>
     <div class="workspace">
+      ${isDemo ? `<section class="mission demo-guide" aria-labelledby="demo-guide-title">
+        <h2 id="demo-guide-title">Exploração livre</h2>
+        <p>Experimente SQL sem limite de tempo ou objetivos obrigatórios. Comece com <code>SELECT * FROM viajantes;</code> no Terminal SQL.</p>
+        <p>Para conferir um visto, compare <code>vistos.validade</code> com <code>${escape(demo.referenceDate)}</code> e use <code>vistos.viajante_id</code> para identificar a pessoa. Em <code>restricoes</code>, consulte as exigências pelo campo <code>destino</code>.</p>
+      </section>` : ''}
       <aside class="traveler-column">
         ${!training && appearance ? travelerPortrait(appearance) : `<div class="booth" aria-hidden="true">${robot()}</div>`}
         ${training ? tutorialPanel(vm) : inspection ? mediumPanel(vm) : ''}
@@ -264,13 +273,7 @@ function desk(vm: ViewModel): string {
 function summary(vm: ViewModel): string {
   if (vm.mode === 'facil') return tutorialSummary(vm);
   if (isInspection(vm.mode)) return mediumSummary(vm);
-  return report(`<p class="eyebrow">Demonstração</p><h1>Turno encerrado</h1>
-    <p class="score">${vm.successes}<span>execuções concluídas</span></p>
-    <p class="muted">${vm.attempts} tentativas · ${formatTime(vm.session.remaining())} restantes</p>
-    <div class="actions">
-      <button class="primary" data-action="levels">Ver os níveis</button>
-      <button class="secondary" data-action="restart" ${vm.busy ? 'disabled' : ''}>Tentar novamente</button>
-    </div>`);
+  return levels(vm);
 }
 
 export function renderView(vm: ViewModel): string {
