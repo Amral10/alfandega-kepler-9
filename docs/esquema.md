@@ -15,7 +15,7 @@ A definição executável está em `src/content/schema.ts`. Os tipos TypeScript 
 
 ## Bancos por modo
 
-A demonstração continua preenchendo as oito tabelas. O médio instala outra versão dessas oito tabelas, com seis viajantes, sete documentos e os demais registros de fiscalização. O nível fácil começa sem tabelas de usuário, e o jogador cria apenas `viajantes`, com os seis campos do contrato compartilhado. O catálogo interno `sqlite_schema` já existe no SQLite e não representa uma tabela de jogo pré-carregada.
+A demonstração continua preenchendo as oito tabelas. O médio instala outra versão dessas oito tabelas, com seis viajantes, sete documentos e os demais registros de fiscalização. O nível fácil começa sem tabelas de usuário, e o jogador cria apenas `viajantes`, com os seis campos do contrato compartilhado. O catálogo interno `sqlite_schema` já existe no SQLite. Nele, `name` identifica cada objeto do banco e `type` distingue tabelas, índices e outros objetos. Já `viajantes.nome` guarda o nome do viajante.
 
 No fácil, o glossário apresenta as outras tabelas como conteúdo futuro; ele não as cria no banco. As validações e o progresso do tutorial ficam em JavaScript, sem tabelas de respostas. O esquema completo acima permanece como referência para a demonstração e os próximos níveis.
 

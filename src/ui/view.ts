@@ -130,7 +130,7 @@ function travelerCard(vm: ViewModel, traveler: Traveler, count: number, appearan
       <div><dt>Origem</dt><dd>${escape(traveler.origem)}</dd></div>
       <div><dt>Destino</dt><dd>${escape(traveler.destino)}</dd></div>
     </dl>
-    <p class="story">${escape(traveler.historia)}</p>
+    <p class="story">${vm.mode === 'facil' ? '<strong>História da viagem</strong><br>' : ''}${escape(traveler.historia)}</p>
     ${travelerDialogue(traveler.id, appearance)}
     ${isInspection(vm.mode) ? '' : `<div class="pager">
       <button class="secondary" id="previous-traveler" data-action="previous" ${vm.selectedTraveler === 0 ? 'disabled' : ''} aria-label="Ficha anterior">←</button>

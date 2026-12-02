@@ -29,7 +29,7 @@ O build inclui JavaScript, CSS e o SQLite WebAssembly localmente, além do aviso
 - Menu inicial ilustrado, seleção de turnos em mapa orbital, apresentação por rádio, cabine de fiscalização, manual, resultados e campanha.
 - Três viajantes na demonstração e no tutorial, seis no médio e quatro no avançado, com histórias, espécies, origens e destinos diferentes.
 - Demonstração para explorar oito tabelas e experimentar SQL livremente, sem tarefas obrigatórias. A data de referência para os vistos é **15/06/2186**.
-- Nível fácil com banco inicialmente vazio, cinco tarefas e glossário.
+- Nível fácil com banco inicialmente vazio, cinco tarefas guiadas e glossário. O terminal mostra um exemplo para consultar o catálogo do SQLite e orienta como refazer a tabela de viajantes na mesma etapa.
 - Conferência do esquema, dos registros reais e dos resultados SQL, aceitando consultas equivalentes.
 - Resumo de aprendizado e conclusão dos três níveis salvos neste navegador.
 - Editor SQL com painéis de esquema, regras e histórico. É possível manter dois painéis abertos, lado a lado ou empilhados.

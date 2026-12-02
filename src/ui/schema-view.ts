@@ -45,7 +45,12 @@ function schemaGraph(): string {
 export function schemaReference(view: SchemaView, training: boolean): string {
   return `<section class="schema-panel" aria-labelledby="schema-title">
     <h2 id="schema-title">Esquema de referência</h2>
-    ${training ? '<p class="small muted">No treinamento, você cria apenas a tabela viajantes. As demais fazem parte dos próximos turnos.</p>' : ''}
+    ${training ? `<p class="small muted">No treinamento, você cria apenas a tabela viajantes. As demais tabelas do jogo fazem parte dos próximos turnos.</p>
+      <details data-keep-open id="schema-catalog">
+        <summary>Catálogo interno <code>sqlite_schema</code></summary>
+        <p>O próprio SQLite mantém esta lista de objetos do banco. O catálogo fica fora do esquema das tabelas do jogo.</p>
+        <p><code>name</code> é o nome do objeto e <code>type</code> é o seu tipo, como <code>table</code>. Já <code>viajantes.nome</code> guarda o nome da pessoa cadastrada.</p>
+      </details>` : ''}
     <div class="schema-switch" role="group" aria-label="Visualização do esquema">
       <button id="schema-list" data-action="schema-view" data-view="list" aria-pressed="${view === 'list'}">Lista</button>
       <button id="schema-graph" data-action="schema-view" data-view="graph" aria-pressed="${view === 'graph'}">Grafo</button>

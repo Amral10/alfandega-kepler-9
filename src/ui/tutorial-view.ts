@@ -16,10 +16,18 @@ export function tutorialPanel(vm: ViewModel): string {
     <p class="eyebrow">Objetivo da etapa</p>
     <h2 id="titulo-tarefa">${escape(step.title)}</h2>
     <p><strong>O que fazer</strong><br>${escape(step.instruction)}</p>
+    ${step.exampleSql ? `<p><strong>Exemplo de consulta</strong></p>
+      <pre class="tutorial-sql"><code>${escape(step.exampleSql)}</code></pre>` : ''}
     <p><strong>Resultado esperado</strong><br>${escape(step.expected)}</p>
+    ${step.id === 'criar-tabela' ? `<details id="tutorial-repair-table" data-keep-open>
+      <summary>Como corrigir uma tabela criada com erro</summary>
+      <p>Para refazer a estrutura, coloque o comando abaixo antes do seu <code>CREATE TABLE</code> corrigido. Execute os dois juntos no terminal e prossiga nesta mesma etapa.</p>
+      <pre class="tutorial-sql"><code>DROP TABLE IF EXISTS viajantes;</code></pre>
+      <p class="small muted">O comando remove a tabela e os registros que ela contém.</p>
+    </details>` : ''}
     <p class="small muted">Escreva seu comando no terminal e selecione <strong>Executar SQL</strong>. A próxima tarefa será liberada quando o objetivo for concluído.</p>
     <div class="feedback ${feedback?.satisfied ? 'success-text' : ''}" role="status">${feedback
-      ? feedback.satisfied ? '✓ Objetivo concluído.' : 'Objetivo ainda pendente. Confira o resultado esperado.'
+      ? `${feedback.satisfied ? '✓ ' : ''}${escape(feedback.message)}`
       : ''}</div>
     <div class="actions">
       <button class="text-button" data-action="focus-editor" ${vm.busy ? 'disabled' : ''}>Ir ao editor SQL</button>

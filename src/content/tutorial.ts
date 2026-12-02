@@ -5,22 +5,24 @@ export interface TutorialStep {
   concept: string;
   instruction: string;
   expected: string;
+  exampleSql?: string;
 }
 export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   {
     id: 'banco-vazio', title: 'Confirmar que o banco está vazio', concept: 'Banco, tabelas e consultas',
-    instruction: 'Escreva uma consulta ao catálogo sqlite_schema para listar apenas os nomes das tabelas criadas pelo usuário.',
-    expected: 'Uma coluna chamada name e 0 linhas. O banco da missão começa vazio.',
+    instruction: 'O SQLite mantém um catálogo interno chamado sqlite_schema. Ele já existe em todo banco. Use SELECT para ler a coluna name (nome de cada objeto) e WHERE para listar só os objetos do tipo table.',
+    expected: 'Uma coluna chamada name ou nome e 0 linhas. Isso confirma que nenhuma tabela foi criada ainda.',
+    exampleSql: "SELECT name FROM sqlite_schema\nWHERE type = 'table';",
   },
   {
     id: 'criar-tabela', title: 'Criar o cadastro de viajantes', concept: 'CREATE TABLE, tipos e chave primária',
-    instruction: 'Crie a tabela viajantes com os campos id, nome, especie, origem, destino e historia.',
-    expected: 'Uma tabela real chamada viajantes, com id inteiro como única chave primária e os cinco campos de texto obrigatórios.',
+    instruction: 'Use CREATE TABLE para criar viajantes. Declare id como INTEGER PRIMARY KEY. Declare nome, especie, origem, destino e historia como TEXT NOT NULL.',
+    expected: 'Uma tabela chamada viajantes com exatamente seis colunas. Só id é chave primária. Os cinco campos de texto são obrigatórios.',
   },
   {
     id: 'cadastrar', title: 'Cadastrar os primeiros viajantes', concept: 'INSERT INTO e registros',
-    instruction: 'Use as fichas da missão para cadastrar Lia Azevedo, Oryn Tal e Suri Venn na tabela viajantes. Use as setas da ficha para alternar entre eles.',
-    expected: 'Exatamente três registros, com os seis campos iguais às fichas e ids 1, 2 e 3.',
+    instruction: 'Use INSERT INTO viajantes e VALUES para cadastrar Lia Azevedo, Oryn Tal e Suri Venn. Use as setas para trocar de ficha. No campo historia, copie o parágrafo inteiro com o rótulo História da viagem.',
+    expected: 'Três registros com ids 1, 2 e 3 e os dados de cada ficha. No SQL, escreva os ids como números e coloque os textos entre aspas simples.',
   },
   {
     id: 'consultar', title: 'Conferir todos os cadastros', concept: 'SELECT e resultados',
@@ -40,7 +42,7 @@ export const GLOSSARY = [
   { field: 'especie', meaning: 'Espécie fictícia; orienta verificações biológicas futuras.' },
   { field: 'origem', meaning: 'Planeta ou lua de onde o viajante veio.' },
   { field: 'destino', meaning: 'Local de entrada solicitado pelo viajante.' },
-  { field: 'historia', meaning: 'Contexto narrativo e motivo da viagem, em texto.' },
+  { field: 'historia', meaning: 'Parágrafo completo identificado como História da viagem na ficha.' },
   { field: 'viajante_id', meaning: 'Chave estrangeira: liga um documento, visto ou exame ao id de um viajante.' },
   { field: 'numero / nome_registrado', meaning: 'Número único e nome escrito no documento de identidade.' },
   { field: 'validade / data', meaning: 'Datas em texto ISO; validade indica até quando algo pode ser usado e data indica quando ocorreu.' },

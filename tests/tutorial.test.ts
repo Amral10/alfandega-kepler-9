@@ -2,6 +2,7 @@ import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import initSqlJs, { type SqlJsStatic } from 'sql.js';
+import { explainSqlError } from '../src/sql/errors';
 import { SqlEngine } from '../src/sql/engine';
 import { TUTORIAL_STEPS } from '../src/content/tutorial';
 import { SCHEMA_SQL, TABLES } from '../src/content/schema';
@@ -25,7 +26,7 @@ VALUES
 ${demo.travelers.map(t => `  (${[t.id, ...[t.nome, t.especie, t.origem, t.destino, t.historia].map(literal)].join(', ')})`).join(',\n')};`;
 
 const solutions = {
-  'banco-vazio': "SELECT name FROM sqlite_schema\nWHERE type = 'table' AND name NOT LIKE 'sqlite_%';",
+  'banco-vazio': TUTORIAL_STEPS[0].exampleSql!,
   'criar-tabela': CREATE_TRAVELERS_SQL,
   'cadastrar': INSERT_TRAVELERS_SQL,
   'consultar': 'SELECT * FROM viajantes;',
@@ -42,6 +43,12 @@ test('começa sem tabelas, com catálogo vazio real e demonstração preservada'
   const result = e.execute(solutions['banco-vazio'], 'banco-vazio');
   assert.equal(result.validation?.satisfied, true);
   assert.equal(result.tables[0].rows.length, 0);
+  const aliased = e.execute("SELECT name AS nome FROM sqlite_schema WHERE type = 'table';", 'banco-vazio');
+  assert.equal(aliased.validation?.satisfied, true);
+  assert.deepEqual(aliased.tables[0].columns, ['nome']);
+  const wrong = e.execute('SELECT 1;', 'banco-vazio');
+  assert.equal(wrong.validation?.satisfied, false);
+  assert.match(wrong.validation!.message, /sqlite_schema.*type = 'table'/);
   assert.equal(e.execute("SELECT count(*) FROM sqlite_schema WHERE type='table'").tables[0].rows[0][0], 0);
   assert.equal(new SqlEngine(SQL).execute('SELECT count(*) FROM viajantes').tables[0].rows[0][0], 3);
 });
@@ -68,9 +75,19 @@ test('valida esquema real e aceita caixa, espaços, ordem e afinidade equivalent
   const e = makeEngine();
   const equivalent = ' create table VIAJANTES (NOME varchar(100) not null, ID int primary key, HISTORIA text not null, DESTINO text not null, ORIGEM text not null, ESPECIE text not null); ';
   assert.equal(e.execute(equivalent, 'criar-tabela').validation?.satisfied, true);
-  const wrong = makeEngine();
-  assert.equal(wrong.execute('CREATE TABLE viajantes(id TEXT PRIMARY KEY, nome TEXT)', 'criar-tabela').validation?.satisfied, false);
-  assert.equal(wrong.execute(`DROP TABLE viajantes;${CREATE_TRAVELERS_SQL}`, 'criar-tabela').validation?.satisfied, true);
+});
+
+test('orienta a corrigir uma tabela criada com erro mantendo a etapa e recupera de uma tentativa inválida', () => {
+  const e = makeEngine();
+  const invalid = e.execute('CREATE TABLE viajantes(id TEXT PRIMARY KEY, nome TEXT)', 'criar-tabela');
+  assert.equal(invalid.validation?.satisfied, false);
+  assert.match(invalid.validation!.message, /INTEGER PRIMARY KEY.*TEXT NOT NULL/);
+  assert.throws(() => e.execute(CREATE_TRAVELERS_SQL, 'criar-tabela'),
+    error => /viajantes já existe/.test(explainSqlError(error)));
+  assert.throws(() => e.execute('DROP TABLE IF EXISTS viajantes; CREAT TABLE viajantes(id INTEGER);', 'criar-tabela'));
+  assert.equal(e.execute("SELECT name FROM sqlite_schema WHERE name = 'viajantes'").tables[0].rows.length, 1);
+  assert.equal(e.execute(`DROP TABLE IF EXISTS viajantes;
+${CREATE_TRAVELERS_SQL}`, 'criar-tabela').validation?.satisfied, true);
 });
 
 test('detecta tabela vazia, ficha incorreta e registros extras; correção mantém sessão', () => {
@@ -148,14 +165,19 @@ test('interface libera fácil, inclui glossário e libera médio e avançado', (
   vm.screen = 'posto';
   const terminal = renderView(vm);
   assert.match(terminal, /Objetivo da etapa/);
-  assert.match(terminal, /O que fazer.*Escreva uma consulta ao catálogo sqlite_schema/);
+  assert.match(terminal, /O que fazer.*catálogo interno chamado sqlite_schema/);
   assert.match(terminal, /Resultado esperado.*0 linhas/);
   assert.match(terminal, /data-action="focus-editor"/);
   assert.match(terminal, /data-action="advance" disabled/);
-  assert.doesNotMatch(terminal, /Pedir dica|tutorial-example|SELECT name FROM sqlite_schema/);
+  assert.match(terminal, /SELECT name FROM sqlite_schema/);
+  assert.doesNotMatch(terminal, /Pedir dica|data-action="restart-step"/);
+  assert.match(terminal, /História da viagem/);
   vm.deskTab = 'schema';
   const desk = renderView(vm);
   assert.match(desk, /Glossário do operador/);
+  assert.match(desk, /Catálogo interno <code>sqlite_schema/);
+  assert.match(desk, /<code>name<\/code> é o nome do objeto/);
+  assert.match(desk, /<code>viajantes.nome<\/code> guarda o nome da pessoa/);
   assert.match(desk, /compativel/);
   assert.match(desk, /doenca \/ resultado/);
   assert.doesNotMatch(desk, /08 TABELAS/);
@@ -172,6 +194,18 @@ test('interface libera fácil, inclui glossário e libera médio e avançado', (
   assert.equal(split.match(/marker-end="url\(#schema-arrow\)"/g)?.length, 6);
   vm.deskLayout = 'stacked';
   assert.doesNotMatch(renderView(vm), /console-panes side-by-side/);
+
+  vm.tutorial = TutorialProgress.restore({
+    completed: ['banco-vazio'],
+    feedback: { stepId: 'criar-tabela', satisfied: false, message: 'Revise os seis campos.' },
+  });
+  const createDesk = renderView(vm);
+  assert.match(createDesk, /INTEGER PRIMARY KEY.*TEXT NOT NULL/);
+  assert.match(createDesk, /DROP TABLE IF EXISTS viajantes;/);
+  assert.match(createDesk, /Revise os seis campos/);
+
+  vm.tutorial = TutorialProgress.restore({ completed: ['banco-vazio', 'criar-tabela'], feedback: null });
+  assert.match(renderView(vm), /copie o parágrafo inteiro com o rótulo História da viagem/);
 });
 
 test('o grafo se expande além de todas as bordas originais', () => {

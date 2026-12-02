@@ -260,6 +260,7 @@ details > p, details > ul { margin-top: .55rem; }
 .pager { display: flex; align-items: center; justify-content: space-between; gap: .25rem; margin-top: .6rem; font-size: .9rem; }
 .pager button { padding-inline: .8rem; }
 .mission p, .mission details { margin-bottom: .55rem; }
+.tutorial-sql { margin-bottom: .55rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .feedback:not(:empty) { margin: .6rem 0; font-size: .9rem; }
 .passport .secondary, .mission .secondary, .report .secondary, #reiniciar-campanha .secondary { background: #bdeedf; }
 .passport .secondary:hover:enabled, .mission .secondary:hover:enabled, .report .secondary:hover:enabled, #reiniciar-campanha .secondary:hover:enabled { background: #d3f7ec; }
