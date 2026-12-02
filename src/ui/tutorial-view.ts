@@ -25,7 +25,6 @@ export function tutorialPanel(vm: ViewModel): string {
       <pre class="tutorial-sql"><code>DROP TABLE IF EXISTS viajantes;</code></pre>
       <p class="small muted">O comando remove a tabela e os registros que ela contém.</p>
     </details>` : ''}
-    <p class="small muted">Escreva seu comando no terminal e selecione <strong>Executar SQL</strong>. A próxima tarefa será liberada quando o objetivo for concluído.</p>
     <div class="feedback ${feedback?.satisfied ? 'success-text' : ''}" role="status">${feedback
       ? `${feedback.satisfied ? '✓ ' : ''}${escape(feedback.message)}`
       : ''}</div>

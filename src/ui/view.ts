@@ -1,4 +1,4 @@
-import { counterDocuments, notebook, travelerDialogue, travelerPortrait } from './counter-view';
+import { counterDocuments, travelerDialogue, travelerPortrait } from './counter-view';
 import { presentTraveler } from '../content/traveler-presentation';
 import { campaignView } from './campaign-view';
 import type { CampaignProgress } from '../game/campaign';
@@ -7,7 +7,7 @@ import type { MediumState } from '../game/medium';
 import { inspectionContent, isInspection } from '../content/inspection';
 import { escape } from './html';
 export { escape } from './html';
-import { art, back, briefing, robot } from './scenes';
+import { art, back, briefing } from './scenes';
 import { tutorialPanel, tutorialPresentation, tutorialReference, tutorialSummary } from './tutorial-view';
 import type { TutorialProgress } from '../game/tutorial';
 import type { BankMode, Traveler, VerdictReason } from '../game/types';
@@ -21,7 +21,7 @@ import { schemaReference, type SchemaView } from './schema-view';
 
 export type Screen = 'inicio' | 'niveis' | 'apresentacao' | 'posto' | 'resultado' | 'campanha';
 const deskTabs = [
-  ['terminal', 'Terminal SQL'], ['schema', 'Esquema'], ['rules', 'Regras'], ['history', 'Histórico'], ['notes', 'Caderno'],
+  ['terminal', 'Terminal SQL'], ['schema', 'Esquema'], ['rules', 'Regras'], ['history', 'Histórico'],
 ] as const;
 export type DeskTab = typeof deskTabs[number][0];
 export type DeskLayout = 'side' | 'stacked';
@@ -50,8 +50,8 @@ export interface ViewModel {
   session: Session;
   sql: string;
   selectedTraveler: number;
-  notes?: Record<number, string>;
-  noteTraveler?: number;
+  notes?: Record<number, string>; // Preserva anotações de salvamentos anteriores.
+  compactDesk?: boolean;
   documents?: readonly PresentedDocuments[];
   busy: boolean;
   loading: boolean;
@@ -111,7 +111,7 @@ function presentation(vm: ViewModel): string {
 }
 
 function resultTables(result: QueryResult | null): string {
-  if (!result) return '<p class="muted">Nenhuma consulta executada ainda.</p>';
+  if (!result) return '<p class="muted">Sem resultados.</p>';
   if (!result.tables.length) return `<p class="success-text">Comando concluído. ${result.changes} registro(s) alterado(s).</p>`;
   return result.tables.map((table, index) => `<section aria-label="Resultado ${index + 1}">
     <p class="small muted">${table.rows.length} linha(s)${table.truncated ? ' · limite de exibição atingido' : ''}</p>
@@ -124,30 +124,39 @@ function resultTables(result: QueryResult | null): string {
   </section>`).join('');
 }
 
-function travelerCard(vm: ViewModel, traveler: Traveler, count: number, appearance: ReturnType<typeof presentTraveler>): string {
-  return `<article class="passport" aria-label="Ficha do viajante">
-    <h2>${escape(traveler.nome)} <span>#${traveler.id}</span></h2>
-    <dl>
-      <div><dt>Espécie</dt><dd>${escape(traveler.especie)}</dd></div>
-      <div><dt>Origem</dt><dd>${escape(traveler.origem)}</dd></div>
-      <div><dt>Destino</dt><dd>${escape(traveler.destino)}</dd></div>
-    </dl>
-    <p class="story">${vm.mode === 'facil' ? '<strong>História da viagem</strong><br>' : ''}${escape(traveler.historia)}</p>
-    ${travelerDialogue(traveler.id, appearance)}
+function travelerCard(vm: ViewModel, traveler: Traveler, count: number, appearance: ReturnType<typeof presentTraveler>, documents?: PresentedDocuments): string {
+  const training = vm.mode === 'facil';
+  const showStory = training && vm.tutorial.step.id === 'cadastrar';
+  return `<details class="passport" id="traveler-card" data-keep-open${!vm.compactDesk ? ' open' : ''}>
+    <summary>Ficha de <span class="traveler-name">${escape(traveler.nome)}</span> <span class="traveler-id">#${traveler.id}</span></summary>
+    <div class="traveler-profile">
+      ${training ? '' : travelerPortrait(appearance)}
+      <dl>
+        <div><dt>Espécie</dt><dd>${escape(traveler.especie)}</dd></div>
+        <div><dt>Origem</dt><dd>${escape(traveler.origem)}</dd></div>
+        <div><dt>Destino</dt><dd>${escape(traveler.destino)}</dd></div>
+      </dl>
+    </div>
+    ${documents ? counterDocuments(documents) : ''}
+    ${showStory ? `<p class="story"><strong>História da viagem</strong><br>${escape(traveler.historia)}</p>`
+      : `<details id="traveler-story-${traveler.id}" class="traveler-story" data-keep-open>
+        <summary>História da viagem</summary>
+        <p>${escape(traveler.historia)}</p>
+        ${travelerDialogue(traveler.id, appearance)}
+      </details>`}
     ${isInspection(vm.mode) ? '' : `<div class="pager">
       <button class="secondary" id="previous-traveler" data-action="previous" ${vm.selectedTraveler === 0 ? 'disabled' : ''} aria-label="Ficha anterior">←</button>
       <span>Ficha ${vm.selectedTraveler + 1} de ${count}</span>
       <button class="secondary" id="next-traveler" data-action="next" ${vm.selectedTraveler === count - 1 ? 'disabled' : ''} aria-label="Próxima ficha">→</button>
     </div>`}
-  </article>`;
+  </details>`;
 }
 
 function consoleScreen(vm: ViewModel): string {
   return `<section aria-label="Terminal SQL">
-    <div class="terminal-heading"><h2><span aria-hidden="true">›_</span> Terminal SQL</h2>
-      <span class="connection ${vm.connected ? 'connected' : ''}">${vm.connected ? 'SQLite conectado' : 'Conexão indisponível'}</span></div>
+    ${vm.connected ? '' : '<p class="small muted">SQLite desconectado.</p>'}
     <label class="sr-only" for="sql-editor">Escreva seu comando SQL</label>
-    <textarea id="sql-editor" maxlength="20000" spellcheck="false" autocapitalize="off" autocomplete="off"
+    <textarea id="sql-editor" rows="2" maxlength="20000" spellcheck="false" autocapitalize="off" autocomplete="off"
       placeholder="Escreva seu SQL aqui" aria-describedby="editor-shortcut" ${vm.busy ? 'readonly' : ''}>${escape(vm.sql)}</textarea>
     <div class="editor-toolbar">
       <span id="editor-shortcut" class="small muted">Ctrl / ⌘ + Enter</span>
@@ -174,27 +183,26 @@ function historyScreen(vm: ViewModel): string {
     </article>`).join('') : '<p class="muted">O histórico ainda está vazio.</p>'}</section>`;
 }
 
-function deskPanel(vm: ViewModel, tab: DeskTab, travelers: readonly Traveler[], traveler?: Traveler): string {
+function deskPanel(vm: ViewModel, tab: DeskTab): string {
   switch (tab) {
     case 'terminal': return consoleScreen(vm);
     case 'rules': return mediumRegulations(vm);
     case 'history': return historyScreen(vm);
-    case 'notes': return notebook(vm, travelers, traveler);
     case 'schema': return `${isInspection(vm.mode) ? mediumReference(vm) : ''}
       ${schemaReference(vm.schemaView, vm.mode === 'facil')}
       ${vm.mode === 'facil' ? `<details class="desk-glossary" id="desk-glossary" data-keep-open><summary>Glossário do operador</summary>${tutorialReference()}</details>` : ''}`;
   }
 }
 
-function deskConsole(vm: ViewModel, travelers: readonly Traveler[], traveler?: Traveler): string {
+function deskConsole(vm: ViewModel): string {
   const tabs = availableDeskTabs(vm.mode);
   const secondary = vm.deskSecondary;
   return `<section class="console ${secondary ? 'is-split' : ''}" aria-label="Computador do posto">
     <div class="console-toolbar">
       <nav class="console-tabs" aria-label="Painel principal">${tabs.map(([key, label]) =>
         `<button id="desk-tab-${key}" data-action="desk-tab" data-tab="${key}" aria-pressed="${vm.deskTab === key}">${label}</button>`).join('')}</nav>
-      <button class="secondary" id="desk-split" data-action="desk-split" aria-expanded="${!!secondary}"${secondary ? ' aria-controls="desk-secondary"' : ''}>
-        ${secondary ? 'Fechar segundo painel' : 'Abrir segundo painel'}
+      <button class="secondary" id="desk-split" data-action="desk-split" aria-label="${secondary ? 'Fechar' : 'Abrir'} segundo painel" aria-expanded="${!!secondary}"${secondary ? ' aria-controls="desk-secondary"' : ''}>
+        ${secondary ? 'Unir' : 'Dividir'}
       </button>
     </div>
     ${secondary ? `<div class="console-options">
@@ -209,8 +217,8 @@ function deskConsole(vm: ViewModel, travelers: readonly Traveler[], traveler?: T
       </select>
     </div>` : ''}
     <div class="console-panes ${secondary && vm.deskLayout === 'side' ? 'side-by-side' : ''}">
-      <section class="monitor-screen" aria-label="Painel principal">${deskPanel(vm, vm.deskTab, travelers, traveler)}</section>
-      ${secondary ? `<section class="monitor-screen" id="desk-secondary" aria-label="Segundo painel">${deskPanel(vm, secondary, travelers, traveler)}</section>` : ''}
+      <section class="monitor-screen" aria-label="Painel principal">${deskPanel(vm, vm.deskTab)}</section>
+      ${secondary ? `<section class="monitor-screen" id="desk-secondary" aria-label="Segundo painel">${deskPanel(vm, secondary)}</section>` : ''}
     </div>
   </section>`;
 }
@@ -236,7 +244,7 @@ function desk(vm: ViewModel): string {
   const isDemo = vm.mode === 'demo';
   const progress = inspection ? `${endless ? `Dia ${vm.infiniteDay!.day} · ` : ''}Viajante ${index + 1} de ${travelers.length}`
     : training ? `Etapa ${vm.tutorial.position + 1} de ${TUTORIAL_STEPS.length}` : '';
-  return `<main id="conteudo" tabindex="-1" class="desk${training ? ' training-desk' : ''}${hasVerdictBar ? ' desk-with-verdict' : ''}">
+  return `<main id="conteudo" tabindex="-1" class="desk${hasVerdictBar ? ' desk-with-verdict' : ''}">
     <header class="desk-heading">
       <h1>${deskTitles[vm.mode]}</h1>
       ${progress ? `<p class="shift-progress">${progress}</p>` : ''}
@@ -261,20 +269,21 @@ function desk(vm: ViewModel): string {
     <div class="workspace">
       ${isDemo ? `<section class="mission demo-guide" aria-labelledby="demo-guide-title">
         <h2 id="demo-guide-title">Exploração livre</h2>
-        <p>Experimente SQL sem limite de tempo ou objetivos obrigatórios. Comece com <code>SELECT * FROM viajantes;</code> no Terminal SQL.</p>
-        <p>Para conferir um visto, compare <code>vistos.validade</code> com <code>${escape(demo.referenceDate)}</code> e use <code>vistos.viajante_id</code> para identificar a pessoa. Em <code>restricoes</code>, consulte as exigências pelo campo <code>destino</code>.</p>
+        <p>Teste <code>SELECT * FROM viajantes;</code>. Sem cronômetro ou tarefas obrigatórias.</p>
+        <details id="demo-visas" data-keep-open><summary>Como conferir vistos</summary>
+          <p>Use <code>vistos.viajante_id</code> para identificar a pessoa e compare <code>vistos.validade</code> com <code>${escape(demo.referenceDate)}</code>. Em <code>restricoes</code>, consulte as exigências pelo campo <code>destino</code>.</p>
+        </details>
       </section>` : ''}
       <aside class="traveler-column">
-        ${!training && appearance ? travelerPortrait(appearance) : `<div class="booth" aria-hidden="true">${robot()}</div>`}
-        ${training ? tutorialPanel(vm) : inspection ? mediumPanel(vm) : ''}
-        ${traveler && appearance ? travelerCard(vm, traveler, travelers.length, appearance) : ''}
-        ${inspection && documents ? counterDocuments(documents) : ''}
-        ${inspection ? `<details class="queue"><summary>Fila do turno</summary>
+        ${training ? tutorialPanel(vm) : ''}
+        ${traveler && appearance ? travelerCard(vm, traveler, travelers.length, appearance, documents) : ''}
+        ${inspection ? mediumPanel(vm) : ''}
+        ${inspection ? `<details class="queue" id="traveler-queue" data-keep-open><summary>Fila</summary>
           <ol>${travelers.map((entry, position) => `<li ${position === index ? 'aria-current="step"' : ''}>
             ${escape(entry.nome)} · ${position < index ? 'Confirmado' : position === index ? 'Em atendimento' : 'Aguardando'}</li>`).join('')}</ol>
         </details>` : ''}
       </aside>
-      ${deskConsole(vm, travelers, traveler)}
+      ${deskConsole(vm)}
     </div>
     ${hasVerdictBar ? inspectionVerdictPanel(vm) : ''}
   </main>`;

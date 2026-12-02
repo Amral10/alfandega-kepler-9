@@ -21,13 +21,13 @@ export function mediumPresentation(vm: ViewModel): string {
 export function mediumRegulations(vm: ViewModel): string {
   const content = inspectionContent(vm.mode, vm.infiniteDay);
   const sqlVerdict = vm.mode === 'infinito';
-  return `<section class="regulations"><h2 id="inspection-rules-title" tabindex="-1">Regulamento</h2>
+  return `<section class="regulations"><h2>Regulamento</h2>
     <ol>${content.rules(vm.medium?.index ?? 0).map(rule => `<li>${escape(rule)}</li>`).join('')}</ol>
-    <h3>Motivos do veredito</h3>
-    ${sqlVerdict ? '<p><code>aprovado</code> aceita 1 para permitir e 0 para negar.</p>' : ''}
-    <dl class="reason-list">${Object.entries(REASON_LABELS)
-      .filter(([code]) => isVerdictReason(content.level, code))
-      .map(([code, label]) => `<div><dt><code>${code}</code></dt><dd>${escape(label)}</dd></div>`).join('')}</dl>
+    ${sqlVerdict ? `<details id="verdict-codes" data-keep-open><summary>Códigos de veredito</summary>
+      <p><code>aprovado</code> aceita 1 para permitir e 0 para negar.</p>
+      <dl class="reason-list">${Object.entries(REASON_LABELS)
+        .map(([code, label]) => `<div><dt><code>${code}</code></dt><dd>${escape(label)}</dd></div>`).join('')}</dl>
+    </details>` : ''}
   </section>`;
 }
 
@@ -39,35 +39,23 @@ function receiptView(receipt: MediumReceipt): string {
 }
 
 export function mediumPanel(vm: ViewModel): string {
-  if (vm.mode === 'infinito') return `<section class="mission" aria-labelledby="titulo-investigacao">
-    <h2 id="titulo-investigacao">Fiscalize o viajante</h2>
-    <p>Confira a ficha e as regras, investigue os registros e confirme um veredito no terminal.</p>
-    <button class="text-button" data-action="focus-editor" ${vm.busy ? 'disabled' : ''}>Ir ao editor SQL</button>
+  if (vm.mode === 'infinito') return `<section class="mission compact-mission" aria-labelledby="titulo-investigacao">
+    <h2 id="titulo-investigacao">Como avançar</h2>
+    <p>Consulte as regras e confirme o rascunho no Terminal SQL.</p>
   </section>`;
   const state = vm.medium ?? createMediumState(inspectionContent(vm.mode, vm.infiniteDay).level, vm.infiniteDay);
   const task = inspectionContent(vm.mode, vm.infiniteDay).tasks[state.index];
   const progress = getPedagogicalProgress(state);
   const lastReceipt = state.receipts.at(-1);
-  return `<section class="mission" aria-labelledby="titulo-investigacao">
+  return `<section class="mission compact-mission" aria-labelledby="titulo-investigacao">
     <h2 id="titulo-investigacao">Como avançar</h2>
-    <ol class="inspection-steps">
-      <li>Confira a ficha e as regras do viajante atual.</li>
-      <li>Consulte o banco no Terminal SQL para reunir evidências.</li>
-      <li>Na barra de <strong>Veredito</strong> no rodapé, escolha um motivo e clique em <strong>Aprovar</strong> ou <strong>Recusar</strong>. A fila avança a cada decisão.</li>
-    </ol>
-    <div class="actions">
-      <button class="text-button" data-action="focus-rules">Ver regras</button>
-      <button class="text-button" data-action="focus-editor" ${vm.busy ? 'disabled' : ''}>Ir ao editor SQL</button>
-    </div>
-    <h3>${escape(task.title)}</h3>
-    <p>${escape(task.explanation)}</p>
-    <p class="small muted">O exercício é opcional para avançar. Use o regulamento para conferir os requisitos de entrada.</p>
-    <p class="small ${state.investigated ? 'success-text' : 'muted'}">${state.investigated
-      ? '✓ Investigação concluída'
-      : `Recursos do exercício: ${escape(task.required.join(' · '))}`}</p>
-    <details><summary>Domínio de SQL · ${progress.percent}%</summary>
-      <p>${progress.used.length} de ${progress.targets.length} recursos praticados.</p>
-      <p>Utilizados: ${progress.used.length ? escape(progress.used.join(' · ')) : 'nenhum ainda'}.</p>
+    <p>Confira as regras, consulte o banco e decida no rodapé.</p>
+    <details id="inspection-exercise" data-keep-open>
+      <summary>Exercício SQL opcional${state.investigated ? ' · concluído' : ''}</summary>
+      <h3>${escape(task.title)}</h3>
+      <p>${escape(task.explanation)}</p>
+      <p class="small muted">${escape(task.required.join(' · '))}</p>
+      <p class="small muted">Domínio de SQL · ${progress.used.length}/${progress.targets.length}</p>
     </details>
     ${lastReceipt ? receiptView(lastReceipt) : ''}
   </section>`;

@@ -1,7 +1,6 @@
 import { SchemaGraph } from './ui/schema-graph';
 import { newCampaign, recordLevel } from './game/campaign';
-import { demo } from './content/demo';
-import { NOTE_MAX_LENGTH, INFINITE_SAVE_KEY, readProgress, writeProgress, clearProgress, encodeBytes, checkpointFromSave, type SavedGame, type StoragePort } from './game/persistence';
+import { INFINITE_SAVE_KEY, readProgress, writeProgress, clearProgress, encodeBytes, checkpointFromSave, type SavedGame, type StoragePort } from './game/persistence';
 import './style.css';
 import { inspectionContent, isInspection } from './content/inspection';
 import { canConfirmMedium, isVerdictReason } from './game/medium';
@@ -16,9 +15,10 @@ const root = document.querySelector<HTMLDivElement>('#app')!;
 const dialog = document.querySelector<HTMLDialogElement>('#ajuda')!;
 const sql = new SqlClient();
 const schemaGraph = new SchemaGraph();
+const compactDesk = window.matchMedia('(max-width: 760px)');
 const vm: ViewModel = {
   screen: 'inicio', deskTab: 'terminal', deskSecondary: null, deskLayout: 'side', schemaView: 'list', campaign:newCampaign(), mode: 'demo', tutorial: new TutorialProgress(), easyCompleted: false, connected: false, session: new Session(), sql: '',
-  selectedTraveler: 0, busy: false, loading: false, error: '', result: null,
+  compactDesk: compactDesk.matches, selectedTraveler: 0, busy: false, loading: false, error: '', result: null,
   history: [], attempts: 0, successes: 0,
 };
 
@@ -38,14 +38,14 @@ function captureGame():SavedGame|null {
   if(vm.session.startedAt===null||vm.screen==='apresentacao')return null;
   if(vm.busy||vm.loading) {
     if(lastGame&&lastGame.mode===vm.mode&&lastGame.session.startedAt===vm.session.startedAt)
-      return {...lastGame,notes:{...vm.notes},session:vm.session.serialize(),screen:vm.session.phase==='encerrada'?'resultado':lastGame.screen};
+      return {...lastGame,session:vm.session.serialize(),screen:vm.session.phase==='encerrada'?'resultado':lastGame.screen};
     return lastGame;
   }
   const checkpoint=sql.exportCheckpoint();
   if(!checkpoint||checkpoint.mode!==vm.mode)return null;
   return {mode:vm.mode,screen:vm.screen,session:vm.session.serialize(),tutorial:vm.tutorial.serialize(),
     checkpoint:{mode:checkpoint.mode,bytes:encodeBytes(checkpoint.bytes),medium:checkpoint.medium},
-    sql:vm.sql.slice(0,20000),selectedTraveler:vm.selectedTraveler,notes:{...vm.notes},
+    sql:vm.sql.slice(0,20000),selectedTraveler:vm.selectedTraveler,notes:vm.notes,
     history:vm.history.map(h=>({...h,sql:h.sql.slice(0,20000),detail:h.detail.slice(0,2000)})),attempts:vm.attempts,successes:vm.successes};
 }
 function saveNow():void {
@@ -76,8 +76,7 @@ async function restoreGame(game: SavedGame): Promise<boolean> {
   vm.verdictError = undefined;
   vm.sql = game.sql;
   vm.selectedTraveler = game.selectedTraveler;
-  vm.notes = { ...game.notes };
-  vm.noteTraveler = undefined;
+  vm.notes = game.notes;
   vm.history = game.history;
   vm.attempts = game.attempts;
   vm.successes = game.successes;
@@ -181,11 +180,14 @@ function render(focusMain = false): void {
   const active = document.activeElement;
   const focused = active?.id;
   const selection = active instanceof HTMLTextAreaElement ? [active.selectionStart, active.selectionEnd] as const : null;
-  const openReferences = Array.from(root.querySelectorAll<HTMLDetailsElement>('details[data-keep-open][open]'), entry => entry.id);
+  const references = Array.from(root.querySelectorAll<HTMLDetailsElement>('details[data-keep-open]'), entry => [entry.id, entry.open] as const);
   const graph = root.querySelector('#schema-viewport');
   const graphScroll = graph ? { left: graph.scrollLeft, top: graph.scrollTop } : null;
   root.innerHTML = renderView(vm);
-  for (const id of openReferences) root.querySelector<HTMLDetailsElement>(`#${id}`)?.setAttribute('open', '');
+  for (const [id, open] of references) {
+    const details = root.querySelector<HTMLDetailsElement>(`#${id}`);
+    if (details) details.open = open;
+  }
   const viewport = root.querySelector<HTMLElement>('#schema-viewport');
   if (viewport) {
     schemaGraph.mount(viewport);
@@ -250,8 +252,7 @@ async function begin(): Promise<void> {
     vm.verdictError = undefined;
     vm.sql = '';
     vm.selectedTraveler = 0;
-    vm.notes = {};
-    vm.noteTraveler = undefined;
+    vm.notes = undefined;
     vm.history = [];
     vm.attempts = 0;
     vm.successes = 0;
@@ -295,8 +296,8 @@ async function execute(): Promise<void> {
     }
     vm.busy = false;
     render();
-    if (vm.screen === 'posto' && !dialog.open && document.activeElement?.id !== 'note-editor') {
-      document.querySelector<HTMLTextAreaElement>('#sql-editor')?.focus();
+    if (vm.screen === 'posto' && !dialog.open) {
+      document.querySelector<HTMLTextAreaElement>('#sql-editor')?.focus({ preventScroll: true });
     }
   }
 }
@@ -373,10 +374,6 @@ root.addEventListener('input', event => {
     scheduleSave();
     const button = root.querySelector<HTMLButtonElement>('[data-action="execute"]');
     if (button) button.disabled = vm.busy || !vm.connected || !vm.sql.trim();
-  } else if (event.target instanceof HTMLTextAreaElement && event.target.id === 'note-editor') {
-    const id = Number(event.target.dataset.travelerId);
-    vm.notes = { ...vm.notes, [id]: event.target.value.slice(0, NOTE_MAX_LENGTH) };
-    scheduleSave();
   }
 });
 root.addEventListener('change', event => {
@@ -386,15 +383,6 @@ root.addEventListener('change', event => {
     vm.verdictReason = isVerdictReason(vm.mode, value) ? value : undefined;
     vm.verdictError = undefined;
     render();
-    return;
-  }
-  if (id === 'note-traveler') {
-    const travelers = isInspection(vm.mode) ? inspectionContent(vm.mode, vm.infiniteDay).travelers : demo.travelers;
-    const selected = travelers.find(traveler => String(traveler.id) === value);
-    if (selected) {
-      vm.noteTraveler = selected.id;
-      render();
-    }
     return;
   }
   if (!vm.deskSecondary || vm.busy) return;
@@ -445,15 +433,6 @@ root.addEventListener('click', event => {
     case 'easy': prepare('facil'); break;
     case 'medium': prepare('medio'); break;
     case 'advanced': prepare('avancado'); break;
-    case 'focus-rules':
-      if (isInspection(vm.mode)) {
-        if (vm.deskTab !== 'rules' && vm.deskSecondary !== 'rules') {
-          selectPrimaryTab('rules');
-          render();
-        }
-        root.querySelector<HTMLElement>('#inspection-rules-title')?.focus();
-      }
-      break;
     case 'focus-editor':
       if (vm.deskTab !== 'terminal' && vm.deskSecondary !== 'terminal') {
         showTerminal();
@@ -497,6 +476,11 @@ root.addEventListener('click', event => {
 });
 document.querySelector('#cancelar-reinicio')!.addEventListener('click',()=>document.querySelector<HTMLDialogElement>('#reiniciar-campanha')!.close());
 document.querySelector('#confirmar-reinicio')!.addEventListener('click',()=>{document.querySelector<HTMLDialogElement>('#reiniciar-campanha')!.close();resetCampaign();});
+compactDesk.addEventListener('change', event => {
+  vm.compactDesk = event.matches;
+  const card = root.querySelector<HTMLDetailsElement>('#traveler-card');
+  if (card) card.open = !event.matches;
+});
 window.addEventListener('pagehide',saveNow);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow();});
 window.addEventListener('pageshow',()=>{if(!restoring&&vm.session.tick()){vm.screen='resultado';sql.cancel();render(true);}});

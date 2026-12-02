@@ -21,7 +21,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   },
   {
     id: 'cadastrar', title: 'Cadastrar os primeiros viajantes', concept: 'INSERT INTO e registros',
-    instruction: 'Use INSERT INTO viajantes e VALUES para cadastrar Lia Azevedo, Oryn Tal e Suri Venn. Use as setas para trocar de ficha. No campo historia, copie o parágrafo inteiro com o rótulo História da viagem.',
+    instruction: 'Use INSERT INTO viajantes e VALUES para cadastrar Lia Azevedo, Oryn Tal e Suri Venn. Abra a ficha e use as setas para trocar de viajante. No campo historia, copie o parágrafo inteiro com o rótulo História da viagem.',
     expected: 'Três registros com ids 1, 2 e 3 e os dados de cada ficha. No SQL, escreva os ids como números e coloque os textos entre aspas simples.',
   },
   {

@@ -100,10 +100,10 @@ test('o dia usa dez minutos, protege registros e salva separado da campanha', ()
   assert.doesNotMatch(desk, /data-action="infinite"/);
   assert.match(renderView(vm), /arte\/infinito-\d+\.webp/);
   assert.doesNotMatch(renderView(vm), /data-action="restart"/);
-  vm.deskSecondary = 'notes';
+  vm.deskSecondary = 'rules';
   const counter = renderView(vm);
-  assert.match(counter, /data-traveler-id="2"/);
-  assert.match(counter, /Conferir &lt;rascunho&gt;/);
+  assert.match(counter, /aria-label="Documentos apresentados"/);
+  assert.doesNotMatch(counter, /Caderno|note-editor|Conferir &lt;rascunho&gt;/);
   assert.match(counter, /id="sql-editor"/);
   assert.match(counter, /id="counter-identity-2"/);
   assert.match(counter, /Sobre o trajeto/);

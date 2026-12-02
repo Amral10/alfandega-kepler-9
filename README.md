@@ -42,15 +42,14 @@ O build inclui JavaScript, CSS e o SQLite WebAssembly localmente, além do aviso
 - Resumo da campanha com objetivos SQL, acertos, erros e pendências; reinício por nível ou de toda a campanha.
 - Interface em português, navegação por teclado e layout adaptável.
 
-No posto, selecione **Abrir segundo painel** para consultar outra aba enquanto trabalha. Use **Disposição** para escolher a posição dos painéis. Em telas estreitas, eles são empilhados automaticamente. Na aba **Esquema**, alterne entre **Lista** e **Grafo** para consultar as tabelas e as chaves do esquema de referência da estação. No grafo, use **+** e **−** para o zoom e arraste pelo nome da tabela para movê-la. A área cresce em qualquer direção, com rolagem automática ao arrastar perto da borda do painel. Também é possível mover pelo teclado com as setas e voltar à disposição inicial com **Restaurar grafo**.
+No posto, selecione **Dividir** para consultar outra aba enquanto trabalha. Use **Disposição** para escolher a posição dos painéis. Em telas estreitas, eles são empilhados automaticamente. Na aba **Esquema**, alterne entre **Lista** e **Grafo** para consultar as tabelas e as chaves do esquema de referência da estação. No grafo, use **+** e **−** para o zoom e arraste pelo nome da tabela para movê-la. A área cresce em qualquer direção, com rolagem automática ao arrastar perto da borda do painel. Também é possível mover pelo teclado com as setas e voltar à disposição inicial com **Restaurar grafo**.
 
 Use **Ctrl + Enter** ou **⌘ + Enter** no editor para executar. Na demonstração, a escrita no banco está liberada: alterar dados não produz pontuação nem vereditos avaliados. As fichas laterais apresentam o cenário original; os resultados SQL mostram o estado atual do banco.
 
 ## No balcão
 
-- Na ficha do viajante, abra **Motivo da viagem** ou **Sobre o trajeto** para ler o relato. Retratos, acessórios e falas caracterizam os viajantes.
-- Durante a fiscalização, abra o **Passaporte** e o **Visto** em **Documentos no balcão**. Cada cópia corresponde ao registro com a data de validade mais antiga daquele tipo. Consulte o banco para verificar se há uma versão mais recente. A avaliação segue o regulamento e considera os registros oficiais.
-- Abra **Caderno** em um dos painéis e escolha um viajante para anotar o que descobriu. As notas são salvas automaticamente com o turno neste navegador. Um novo turno começa com um caderno vazio.
+- A ficha reúne os dados do viajante e os documentos apresentados. Em telas estreitas, toque no nome para expandi-la. Abra **História da viagem** para ler o relato e as falas.
+- Durante a fiscalização, abra o **Passaporte** e o **Visto** na ficha. Cada cópia corresponde ao registro com a data de validade mais antiga daquele tipo. Consulte o banco para verificar se há uma versão mais recente. A avaliação segue o regulamento e considera os registros oficiais.
 
 ## Modo Infinito
 
