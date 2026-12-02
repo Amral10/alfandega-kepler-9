@@ -256,6 +256,10 @@ test('fiscalização mostra o objetivo e o resultado do jogador sem revelar solu
   assert.match(desk, /Como avançar/);
   assert.match(desk, /Consultar exames de Borin/);
   assert.match(desk, /<select id="verdict-reason"/);
+  assert.match(desk, /<\/aside>[\s\S]*aria-label="Computador do posto"[\s\S]*class="inspection-verdict"/);
+  const alternatePanels = renderView({ ...vm, deskTab: 'rules', deskSecondary: 'history' });
+  assert.equal(alternatePanels.match(/id="verdict-reason"/g)?.length, 1);
+  assert.doesNotMatch(alternatePanels, /id="sql-editor"/);
   assert.match(desk, /<option value="historico"/);
   assert.match(desk, /data-approved="false" disabled>Recusar/);
   assert.doesNotMatch(desk, /data-action="confirm-verdict"|Insira um rascunho/);

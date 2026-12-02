@@ -356,7 +356,10 @@ async function confirmVerdict(choice?: VerdictChoice): Promise<void> {
     else vm.error = message;
   } finally {
     vm.busy = false;
-    render(!vm.verdictError);
+    render(!choice || vm.screen !== 'posto');
+    if (choice && vm.screen === 'posto') {
+      root.querySelector<HTMLSelectElement>('#verdict-reason')?.focus({ preventScroll: true });
+    }
   }
 }
 let inputSaveTimer: ReturnType<typeof setTimeout>;
@@ -442,9 +445,6 @@ root.addEventListener('click', event => {
     case 'easy': prepare('facil'); break;
     case 'medium': prepare('medio'); break;
     case 'advanced': prepare('avancado'); break;
-    case 'focus-verdict':
-      root.querySelector<HTMLSelectElement>('#verdict-reason')?.focus();
-      break;
     case 'focus-rules':
       if (isInspection(vm.mode)) {
         if (vm.deskTab !== 'rules' && vm.deskSecondary !== 'rules') {

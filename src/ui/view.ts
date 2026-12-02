@@ -160,8 +160,6 @@ function consoleScreen(vm: ViewModel): string {
       ${vm.error && vm.result ? '<p class="small muted">Último resultado concluído</p>' : ''}
       ${resultTables(vm.result)}
     </div>
-    ${vm.mode === 'medio' || vm.mode === 'avancado'
-      ? `<button class="text-button" data-action="focus-verdict" ${vm.busy || !vm.connected ? 'disabled' : ''}>Ir ao veredito →</button>` : ''}
     ${vm.mode === 'infinito' ? mediumConfirmation(vm) : ''}
   </section>`;
 }
@@ -234,10 +232,11 @@ function desk(vm: ViewModel): string {
   const documents = vm.documents?.find(entry => entry.travelerId === traveler?.id);
   const training = vm.mode === 'facil';
   const endless = vm.mode === 'infinito';
+  const hasVerdictBar = inspection && !endless;
   const isDemo = vm.mode === 'demo';
   const progress = inspection ? `${endless ? `Dia ${vm.infiniteDay!.day} · ` : ''}Viajante ${index + 1} de ${travelers.length}`
     : training ? `Etapa ${vm.tutorial.position + 1} de ${TUTORIAL_STEPS.length}` : '';
-  return `<main id="conteudo" tabindex="-1" class="desk${training ? ' training-desk' : ''}">
+  return `<main id="conteudo" tabindex="-1" class="desk${training ? ' training-desk' : ''}${hasVerdictBar ? ' desk-with-verdict' : ''}">
     <header class="desk-heading">
       <h1>${deskTitles[vm.mode]}</h1>
       ${progress ? `<p class="shift-progress">${progress}</p>` : ''}
@@ -270,7 +269,6 @@ function desk(vm: ViewModel): string {
         ${training ? tutorialPanel(vm) : inspection ? mediumPanel(vm) : ''}
         ${traveler && appearance ? travelerCard(vm, traveler, travelers.length, appearance) : ''}
         ${inspection && documents ? counterDocuments(documents) : ''}
-        ${inspection && !endless ? inspectionVerdictPanel(vm) : ''}
         ${inspection ? `<details class="queue"><summary>Fila do turno</summary>
           <ol>${travelers.map((entry, position) => `<li ${position === index ? 'aria-current="step"' : ''}>
             ${escape(entry.nome)} · ${position < index ? 'Confirmado' : position === index ? 'Em atendimento' : 'Aguardando'}</li>`).join('')}</ol>
@@ -278,6 +276,7 @@ function desk(vm: ViewModel): string {
       </aside>
       ${deskConsole(vm, travelers, traveler)}
     </div>
+    ${hasVerdictBar ? inspectionVerdictPanel(vm) : ''}
   </main>`;
 }
 

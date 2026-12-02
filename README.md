@@ -78,7 +78,7 @@ A atualização oficial substitui o banco do tutorial por oito tabelas preenchid
 
 1. Leia a ficha e as regras do atendimento, com referência fixa em **15/06/2186**. Identidade e visto são obrigatórios desde o início; análise biológica passa a ser exigida no terceiro viajante e exame de Febre de Íon no quinto.
 2. Consulte documentos, vistos, análises e exames no Terminal SQL para conferir os requisitos ativos. O exercício sugerido é opcional e marca os recursos SQL praticados quando a consulta retorna os dados pedidos.
-3. No painel **Veredito**, escolha um motivo e clique em **Aprovar** ou **Recusar**. O jogo grava a decisão na tabela `vereditos`, avalia o atendimento e passa ao próximo viajante. A fila completa conclui o nível.
+3. Na barra **Veredito**, que fica visível no rodapé durante a investigação, escolha um motivo e clique em **Aprovar** ou **Recusar**. O jogo grava a decisão na tabela `vereditos`, avalia o atendimento e passa ao próximo viajante. A fila completa conclui o nível.
 
 | Código de motivo | Uso |
 | --- | --- |

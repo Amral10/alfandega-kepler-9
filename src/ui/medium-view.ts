@@ -13,7 +13,7 @@ export function mediumPresentation(vm: ViewModel): string {
     '<p>Ao terminar o dia, confira o resultado e abra o próximo turno para receber novos viajantes.</p>', 'home');
   const { travelers } = inspectionContent(vm.mode, vm.infiniteDay);
   return briefing(vm, 'Antes do turno',
-    'Confira as regras e use o Terminal SQL para investigar os registros. No painel Veredito, escolha um motivo e clique em Aprovar ou Recusar para atender o próximo viajante.',
+    'Confira as regras e use o Terminal SQL para investigar os registros. Na barra de Veredito, escolha um motivo e clique em Aprovar ou Recusar para atender o próximo viajante.',
     `<p>${travelers.length} viajantes · Referência de 15/06/2186</p>
      <p>Cada decisão correta vale 10 pontos. Cada motivo correto vale mais 5. Atenda toda a fila para concluir o nível.</p>`);
 }
@@ -47,12 +47,13 @@ export function mediumPanel(vm: ViewModel): string {
   const state = vm.medium ?? createMediumState(inspectionContent(vm.mode, vm.infiniteDay).level, vm.infiniteDay);
   const task = inspectionContent(vm.mode, vm.infiniteDay).tasks[state.index];
   const progress = getPedagogicalProgress(state);
+  const lastReceipt = state.receipts.at(-1);
   return `<section class="mission" aria-labelledby="titulo-investigacao">
     <h2 id="titulo-investigacao">Como avançar</h2>
     <ol class="inspection-steps">
       <li>Confira a ficha e as regras do viajante atual.</li>
       <li>Consulte o banco no Terminal SQL para reunir evidências.</li>
-      <li>Em <strong>Veredito</strong>, escolha um motivo e clique em <strong>Aprovar</strong> ou <strong>Recusar</strong>. A fila avança a cada decisão.</li>
+      <li>Na barra de <strong>Veredito</strong> no rodapé, escolha um motivo e clique em <strong>Aprovar</strong> ou <strong>Recusar</strong>. A fila avança a cada decisão.</li>
     </ol>
     <div class="actions">
       <button class="text-button" data-action="focus-rules">Ver regras</button>
@@ -68,6 +69,7 @@ export function mediumPanel(vm: ViewModel): string {
       <p>${progress.used.length} de ${progress.targets.length} recursos praticados.</p>
       <p>Utilizados: ${progress.used.length ? escape(progress.used.join(' · ')) : 'nenhum ainda'}.</p>
     </details>
+    ${lastReceipt ? receiptView(lastReceipt) : ''}
   </section>`;
 }
 
@@ -78,22 +80,24 @@ export function inspectionVerdictPanel(vm: ViewModel): string {
   if (!traveler) return '';
   const disabled = vm.busy || !vm.connected || !state;
   const canSubmit = !disabled && isVerdictReason(content.level, vm.verdictReason);
-  const last = state?.receipts.at(-1);
-  return `<section class="mission inspection-verdict" aria-labelledby="titulo-veredito">
-    <h2 id="titulo-veredito">Veredito</h2>
-    <p>Decisão para <strong>${escape(traveler.nome)}</strong>. Os botões registram o veredito e avançam a fila.</p>
-    <label for="verdict-reason">Motivo</label>
-    <select id="verdict-reason"${disabled ? ' disabled' : ''}>
-      <option value="">Selecione um motivo</option>
-      ${Object.entries(REASON_LABELS).filter(([code]) => isVerdictReason(content.level, code))
-        .map(([code, label]) => `<option value="${code}"${code === vm.verdictReason ? ' selected' : ''}>${escape(label)}</option>`).join('')}
-    </select>
-    <div class="actions">
-      <button class="primary" data-action="submit-verdict" data-approved="true"${canSubmit ? '' : ' disabled'}>Aprovar</button>
-      <button class="secondary" data-action="submit-verdict" data-approved="false"${canSubmit ? '' : ' disabled'}>Recusar</button>
+  return `<section class="inspection-verdict" aria-labelledby="titulo-veredito">
+    <div class="verdict-bar-content">
+      <div class="verdict-traveler">
+        <h2 id="titulo-veredito">Veredito</h2>
+        <p id="verdict-traveler-name">${escape(traveler.nome)}</p>
+      </div>
+      <label class="sr-only" for="verdict-reason">Motivo do veredito</label>
+      <select id="verdict-reason" aria-describedby="verdict-traveler-name"${disabled ? ' disabled' : ''}>
+        <option value="">Selecione um motivo</option>
+        ${Object.entries(REASON_LABELS).filter(([code]) => isVerdictReason(content.level, code))
+          .map(([code, label]) => `<option value="${code}"${code === vm.verdictReason ? ' selected' : ''}>${escape(label)}</option>`).join('')}
+      </select>
+      <div class="verdict-actions">
+        <button class="primary" data-action="submit-verdict" data-approved="true"${canSubmit ? '' : ' disabled'}>Aprovar</button>
+        <button class="secondary" data-action="submit-verdict" data-approved="false"${canSubmit ? '' : ' disabled'}>Recusar</button>
+      </div>
+      ${vm.verdictError ? `<p class="error" role="alert">${escape(vm.verdictError)}</p>` : ''}
     </div>
-    ${vm.verdictError ? `<p class="error" role="alert">${escape(vm.verdictError)}</p>` : ''}
-    ${last ? receiptView(last) : ''}
   </section>`;
 }
 

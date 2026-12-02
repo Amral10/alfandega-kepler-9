@@ -187,6 +187,8 @@ details > p, details > ul { margin-top: .55rem; }
 .briefing .primary { margin-top: .55rem; }
 
 .desk { min-height: 100svh; background: #504472; }
+.desk-with-verdict { display: flex; flex-direction: column; }
+.desk-with-verdict .workspace { width: 100%; flex: 1; }
 .desk-heading {
   display: flex;
   align-items: center;
@@ -206,6 +208,7 @@ details > p, details > ul { margin-top: .55rem; }
 .shift-menu summary { min-height: 44px; display: flex; align-items: center; color: var(--mint); }
 .shift-menu summary::after { content: " ▾"; margin-left: .4em; }
 .shift-menu[open] { z-index: 1; }
+.desk-with-verdict .shift-menu[open] { z-index: 3; }
 .shift-menu[open] summary { border-bottom: 2px solid var(--mint); }
 .shift-options { display: grid; position: absolute; z-index: 1; top: 100%; right: 0; width: 12.5rem; padding: .35rem; background: var(--ink); border: 2px solid var(--frame); border-radius: 0 0 .7rem .7rem; }
 .shift-options button { text-align: left; }
@@ -340,9 +343,38 @@ th { background: var(--mint); color: var(--ink); }
 .verdict-panel button { margin-top: .4rem; }
 .inspection-steps { padding-inline-start: 1.25rem; }
 .inspection-steps li + li { margin-block-start: .35rem; }
-.inspection-verdict label { display: block; font-weight: 750; }
-.inspection-verdict select { inline-size: 100%; margin-block: .25rem .65rem; }
-.inspection-verdict .receipt { margin-block-start: .65rem; }
+.inspection-verdict {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  padding-block: .6rem calc(.6rem + env(safe-area-inset-bottom));
+  padding-inline: clamp(.8rem, 3vw, 2.2rem);
+  border-top: 2px solid var(--frame);
+  background: var(--screen);
+  box-shadow: 0 -.25rem 1.2rem #10162d66;
+}
+.verdict-bar-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: .45rem .85rem;
+  max-width: 74rem;
+  margin-inline: auto;
+}
+.verdict-traveler { min-width: 0; overflow-wrap: anywhere; }
+.verdict-traveler h2 { font-size: 1rem; }
+.verdict-traveler p { color: var(--muted); font-size: .85rem; }
+.inspection-verdict select { width: 100%; min-width: 0; min-block-size: 44px; }
+.verdict-actions { display: flex; gap: .45rem; }
+.verdict-actions button { flex: 1; }
+.verdict-bar-content .error { grid-column: 1 / -1; }
+@media (max-width: 700px) {
+  .verdict-bar-content { grid-template-columns: minmax(0, 1fr) auto; }
+  .verdict-traveler { grid-column: 1 / -1; display: flex; align-items: baseline; gap: .5rem; }
+}
+@media (max-width: 500px) {
+  .verdict-bar-content { grid-template-columns: minmax(0, 1fr); }
+}
 .history-entry { padding-top: .6rem; margin-top: .7rem; border-top: 1px solid var(--iris); }
 .history-entry pre { white-space: pre-wrap; margin-bottom: .5rem; }
 .schema-fields { display: flex; flex-wrap: wrap; gap: .35rem; }
@@ -491,7 +523,6 @@ dialog::backdrop { background: #10162dd9; }
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .traveler-column { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
   .mission { grid-column: 1 / -1; grid-row: 2; }
-  .inspection-verdict { grid-row: auto; }
   .booth { height: clamp(10rem, 24vh, 13rem); }
   .training-desk .traveler-column { grid-template-columns: minmax(0, 1fr); }
   .training-desk .mission, .training-desk .passport { grid-column: 1; grid-row: auto; }
