@@ -258,7 +258,7 @@ test('fiscalização mostra o objetivo e o resultado do jogador sem revelar solu
   assert.match(desk, /id="inspection-exercise" data-keep-open>/);
   assert.doesNotMatch(desk, /Caderno|note-editor/);
   const compact = renderView({ ...vm, compactDesk: true });
-  assert.match(compact, /id="traveler-card" data-keep-open>/);
+  assert.match(compact, /class="booth booth-traveler"[\s\S]*?<\/div>\s*<details class="passport" id="traveler-card" data-keep-open>/);
   assert.match(compact, /id="sql-editor" rows="2"/);
   assert.match(desk, /Consultar exames de Borin/);
   assert.match(desk, /<select id="verdict-reason"/);

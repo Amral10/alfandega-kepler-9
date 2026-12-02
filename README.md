@@ -48,7 +48,7 @@ Use **Ctrl + Enter** ou **⌘ + Enter** no editor para executar. Na demonstraç�
 
 ## No balcão
 
-- A ficha reúne os dados do viajante e os documentos apresentados. Em telas estreitas, toque no nome para expandi-la. Abra **História da viagem** para ler o relato e as falas.
+- O retrato fica visível mesmo com a ficha fechada. Em telas estreitas, ele aparece ao lado do nome. Toque no nome para abrir a ficha. Abra **História da viagem** para ler o relato e as falas.
 - Durante a fiscalização, abra o **Passaporte** e o **Visto** na ficha. Cada cópia corresponde ao registro com a data de validade mais antiga daquele tipo. Consulte o banco para verificar se há uma versão mais recente. A avaliação segue o regulamento e considera os registros oficiais.
 
 ## Modo Infinito

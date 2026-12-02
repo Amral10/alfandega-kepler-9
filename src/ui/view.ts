@@ -129,14 +129,11 @@ function travelerCard(vm: ViewModel, traveler: Traveler, count: number, appearan
   const showStory = training && vm.tutorial.step.id === 'cadastrar';
   return `<details class="passport" id="traveler-card" data-keep-open${!vm.compactDesk ? ' open' : ''}>
     <summary>Ficha de <span class="traveler-name">${escape(traveler.nome)}</span> <span class="traveler-id">#${traveler.id}</span></summary>
-    <div class="traveler-profile">
-      ${training ? '' : travelerPortrait(appearance)}
-      <dl>
-        <div><dt>Espécie</dt><dd>${escape(traveler.especie)}</dd></div>
-        <div><dt>Origem</dt><dd>${escape(traveler.origem)}</dd></div>
-        <div><dt>Destino</dt><dd>${escape(traveler.destino)}</dd></div>
-      </dl>
-    </div>
+    <dl class="traveler-profile">
+      <div><dt>Espécie</dt><dd>${escape(traveler.especie)}</dd></div>
+      <div><dt>Origem</dt><dd>${escape(traveler.origem)}</dd></div>
+      <div><dt>Destino</dt><dd>${escape(traveler.destino)}</dd></div>
+    </dl>
     ${documents ? counterDocuments(documents) : ''}
     ${showStory ? `<p class="story"><strong>História da viagem</strong><br>${escape(traveler.historia)}</p>`
       : `<details id="traveler-story-${traveler.id}" class="traveler-story" data-keep-open>
@@ -276,7 +273,10 @@ function desk(vm: ViewModel): string {
       </section>` : ''}
       <aside class="traveler-column">
         ${training ? tutorialPanel(vm) : ''}
-        ${traveler && appearance ? travelerCard(vm, traveler, travelers.length, appearance, documents) : ''}
+        ${traveler && appearance ? `<div class="traveler-overview">
+          ${training ? '' : travelerPortrait(appearance)}
+          ${travelerCard(vm, traveler, travelers.length, appearance, documents)}
+        </div>` : ''}
         ${inspection ? mediumPanel(vm) : ''}
         ${inspection ? `<details class="queue" id="traveler-queue" data-keep-open><summary>Fila</summary>
           <ol>${travelers.map((entry, position) => `<li ${position === index ? 'aria-current="step"' : ''}>

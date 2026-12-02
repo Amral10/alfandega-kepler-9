@@ -228,21 +228,21 @@ details > p, details > ul { margin-top: .55rem; }
 }
 .workspace > .demo-guide { grid-column: 1 / -1; grid-row: auto; }
 .demo-guide details:last-child, .compact-mission > :last-child { margin-bottom: 0; }
-.traveler-column { display: grid; min-width: 0; gap: .55rem; }
+.traveler-column, .traveler-overview { display: grid; min-width: 0; gap: .55rem; }
+.traveler-overview { align-items: start; }
 .queue { grid-column: 1 / -1; padding: .6rem .8rem; background: var(--screen); border: var(--outline); border-radius: .6rem; }
 .queue ol { padding-inline-start: 1.4rem; margin-top: .35rem; }
 .queue [aria-current] { color: var(--mint); font-weight: 750; }
 .booth {
   position: relative;
-  flex: 0 0 auto;
-  width: clamp(3rem, 6vw, 4.5rem);
-  aspect-ratio: 1;
+  block-size: clamp(10rem, 28svh, 18rem);
   overflow: hidden;
   background: #101b37 url('/arte/orbita.webp') center bottom / contain no-repeat;
-  border: 2px solid var(--frame);
-  border-radius: .65rem;
+  border: .3rem solid var(--frame);
+  border-bottom-color: var(--cream);
+  border-radius: 1.15rem 1.15rem .55rem .55rem;
 }
-.booth img { padding: .1rem; object-position: center bottom; }
+.booth img { padding: .35rem; object-position: center bottom; }
 .passport, .mission, .report, #ajuda, #reiniciar-campanha {
   --focus: #563788;
   --muted: var(--paper-muted);
@@ -257,8 +257,7 @@ details > p, details > ul { margin-top: .55rem; }
 .mission h2 { margin-bottom: .45rem; }
 .traveler-name { font: 850 1.05rem/1.25 var(--title); }
 .traveler-id { color: var(--paper-muted); font: 700 .82rem/1 var(--mono); }
-.traveler-profile { display: flex; align-items: center; gap: .6rem; margin-top: .55rem; }
-.traveler-profile dl { display: flex; flex-wrap: wrap; gap: .2rem .65rem; min-width: 0; }
+.traveler-profile { display: flex; flex-wrap: wrap; gap: .2rem .65rem; margin-top: .55rem; }
 .passport dt { color: var(--paper-muted); font-size: .75rem; font-weight: 750; }
 .passport dd { margin: 0; font-weight: 750; overflow-wrap: anywhere; }
 .traveler-story { margin-top: .55rem; font-size: .9rem; }
@@ -525,6 +524,8 @@ dialog::backdrop { background: #10162dd9; }
   .scene-page { background-attachment: scroll; }
   .level-card img { padding: 10%; }
   .workspace { grid-template-columns: minmax(0, 1fr); }
+  .traveler-overview:has(.booth) { grid-template-columns: clamp(7rem, 34vw, 12rem) minmax(0, 1fr); }
+  .traveler-overview .booth { block-size: auto; aspect-ratio: 1; }
   .report-scene, .campaign-layout { grid-template-columns: minmax(0, 1fr); }
   .report-portrait, .campaign-robot { display: none; }
   .report { justify-self: center; }
@@ -539,6 +540,7 @@ dialog::backdrop { background: #10162dd9; }
   .radio-portrait img { width: 7rem; }
   .desk-heading h1 { flex: 1; }
   .shift-progress { order: 1; flex: 1 0 100%; }
+  .traveler-overview .counter-papers { grid-template-columns: minmax(0, 1fr); }
   .manual-copy { grid-template-columns: minmax(0, 1fr); }
 }
 
