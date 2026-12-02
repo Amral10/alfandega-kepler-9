@@ -164,6 +164,9 @@ test('interface libera fácil, inclui glossário e libera médio e avançado', (
   assert.match(levels, /data-action="advanced"/);
   vm.screen = 'posto';
   const terminal = renderView(vm);
+  assert.match(terminal, /<h1>Nível Fácil<\/h1>/);
+  assert.doesNotMatch(terminal, /data-action="infinite"|Modo Infinito/);
+  assert.match(renderView({ ...vm, screen: 'inicio' }), /data-action="infinite"[^>]*>Modo Infinito/);
   assert.match(terminal, /Objetivo da etapa/);
   assert.match(terminal, /O que fazer.*catálogo interno chamado sqlite_schema/);
   assert.match(terminal, /Resultado esperado.*0 linhas/);

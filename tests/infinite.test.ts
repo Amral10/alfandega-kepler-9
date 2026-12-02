@@ -94,7 +94,10 @@ test('o dia usa dez minutos, protege registros e salva separado da campanha', ()
     easyCompleted: false, sql: '', selectedTraveler: 0, busy: false, loading: false, connected: true,
     error: '', result: null, history: [], attempts: 0, successes: 0,
   };
-  assert.match(renderView(vm), /Dia 2 · Viajante 2 de 7/);
+  const desk = renderView(vm);
+  assert.match(desk, /<h1>Modo Infinito<\/h1>/);
+  assert.match(desk, /Dia 2 · Viajante 2 de 7/);
+  assert.doesNotMatch(desk, /data-action="infinite"/);
   assert.match(renderView(vm), /arte\/infinito-\d+\.webp/);
   assert.doesNotMatch(renderView(vm), /data-action="restart"/);
   vm.deskSecondary = 'notes';

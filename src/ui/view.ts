@@ -213,6 +213,14 @@ function deskConsole(vm: ViewModel, travelers: readonly Traveler[], traveler?: T
   </section>`;
 }
 
+const deskTitles: Record<BankMode, string> = {
+  demo: 'Demonstração',
+  facil: 'Nível Fácil',
+  medio: 'Nível Médio',
+  avancado: 'Nível Avançado',
+  infinito: 'Modo Infinito',
+};
+
 function desk(vm: ViewModel): string {
   const inspection = isInspection(vm.mode);
   const travelers: readonly (Traveler & { portrait?: string })[] = inspection ? inspectionContent(vm.mode, vm.infiniteDay).travelers : demo.travelers;
@@ -223,12 +231,11 @@ function desk(vm: ViewModel): string {
   const training = vm.mode === 'facil';
   const endless = vm.mode === 'infinito';
   const isDemo = vm.mode === 'demo';
-  const title = endless ? 'Modo Infinito' : inspection ? 'Fiscalização' : training ? 'Treinamento' : 'Demonstração';
   const progress = inspection ? `${endless ? `Dia ${vm.infiniteDay!.day} · ` : ''}Viajante ${index + 1} de ${travelers.length}`
     : training ? `Etapa ${vm.tutorial.position + 1} de ${TUTORIAL_STEPS.length}` : '';
   return `<main id="conteudo" tabindex="-1" class="desk${training ? ' training-desk' : ''}">
     <header class="desk-heading">
-      <h1>${title}</h1>
+      <h1>${deskTitles[vm.mode]}</h1>
       ${progress ? `<p class="shift-progress">${progress}</p>` : ''}
       <div class="desk-controls">
         ${isDemo ? '<button class="text-button" data-action="levels">Voltar aos níveis</button>'
@@ -242,7 +249,6 @@ function desk(vm: ViewModel): string {
               <p class="small muted">Sair do posto encerra o turno.</p>
               <button class="text-button" data-action="levels">Níveis</button>
             `}
-            <button class="secondary" data-action="infinite" ${vm.loading ? 'disabled' : ''}>Modo Infinito</button>
             <button class="text-button" data-action="campaign">Campanha</button>
             <button class="text-button" data-action="home">Menu principal</button>
           </div>
