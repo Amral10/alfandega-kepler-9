@@ -2,6 +2,7 @@ import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import initSqlJs, { type SqlJsStatic } from 'sql.js';
+import type { VerdictChoice } from '../src/game/types';
 import { SqlClient } from '../src/sql/client';
 import { SqlEngine } from '../src/sql/engine';
 import type { WorkerRequest, WorkerResponse } from '../src/sql/protocol';
@@ -25,7 +26,7 @@ class TestWorker {
           this.engine = new SqlEngine(SQL, request.snapshot, request.mode, request.medium);
           response = { id: request.id, type: 'ready', snapshot: this.engine.export(), medium: this.engine.exportMediumState(), documents: this.engine.presentedDocuments() };
         } else if (request.type === 'confirm') {
-          const medium = this.engine!.confirm(request.travelerId, request.deadline);
+          const medium = this.engine!.confirm(request.travelerId, request.deadline, undefined, request.choice);
           response = { id: request.id, type: 'confirmed', snapshot: this.engine!.export(), medium };
         } else {
           if (request.sql === '--travamento') return;
@@ -126,4 +127,48 @@ test('recupera fila, prática e pontos do médio e permite confirmação idempot
   await client.reset('facil');
   assert.equal(client.mediumState, undefined);
   assert.deepEqual(client.documents, []);
+});
+
+test('confirma toda a fila do médio pelo painel e substitui rascunhos antigos', async () => {
+  const { client } = setup();
+  await client.reset('medio');
+  await client.execute("INSERT INTO vereditos(viajante_id, aprovado, motivo) VALUES (1,0,'visto'), (1,0,'identidade')");
+  const deadline = Date.now() + 60_000;
+  const choices: VerdictChoice[] = [
+    { approved: true, reason: 'regular' },
+    { approved: false, reason: 'visto' },
+    { approved: false, reason: 'biologia' },
+    { approved: false, reason: 'identidade' },
+    { approved: false, reason: 'exame' },
+    { approved: true, reason: 'regular' },
+  ];
+  await assert.rejects(client.confirm(2, deadline, choices[0]), /atendimento/);
+  await assert.rejects(client.confirm(1, 0, choices[0]), /tempo/);
+  await assert.rejects(client.confirm(1, deadline, { approved: false, reason: 'historico' }), /motivo/);
+  assert.equal(client.mediumState?.drafts.length, 2);
+  for (const [index, choice] of choices.entries()) {
+    const state = await client.confirm(index + 1, deadline, choice);
+    assert.equal(state.index, index + 1);
+    assert.deepEqual(state.drafts, []);
+    assert.equal(state.receipts[index].points, 15);
+    if (index === 0) {
+      assert.equal((await client.confirm(1, deadline, choices[1])).index, 1);
+      assert.deepEqual((await client.execute('SELECT viajante_id, aprovado, motivo, confirmado FROM vereditos')).tables[0].rows,
+        [[1, 1, 'regular', 1]]);
+    }
+  }
+  const checkpoint = client.exportCheckpoint()!;
+  await client.restore(checkpoint);
+  assert.equal(client.mediumState?.receipts.length, choices.length);
+  assert.equal(client.mediumState?.receipts.reduce((sum, receipt) => sum + receipt.points, 0), 90);
+});
+
+test('confirma no avançado e usa o motivo de histórico sem rascunhos SQL', async () => {
+  const { client } = setup();
+  await client.reset('avancado');
+  const deadline = Date.now() + 60_000;
+  await client.confirm(1, deadline, { approved: false, reason: 'exame' });
+  const state = await client.confirm(2, deadline, { approved: false, reason: 'historico' });
+  assert.equal(state.index, 2);
+  assert.deepEqual(state.receipts.map(receipt => [receipt.reason, receipt.points]), [['exame', 15], ['historico', 15]]);
 });

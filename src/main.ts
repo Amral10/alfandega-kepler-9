@@ -4,10 +4,10 @@ import { demo } from './content/demo';
 import { NOTE_MAX_LENGTH, INFINITE_SAVE_KEY, readProgress, writeProgress, clearProgress, encodeBytes, checkpointFromSave, type SavedGame, type StoragePort } from './game/persistence';
 import './style.css';
 import { inspectionContent, isInspection } from './content/inspection';
-import { canConfirmMedium } from './game/medium';
+import { canConfirmMedium, isVerdictReason } from './game/medium';
 import { durationFor, formatTime, Session } from './game/session';
 import { TutorialProgress } from './game/tutorial';
-import type { BankMode } from './game/types';
+import type { BankMode, VerdictChoice } from './game/types';
 import { SqlClient } from './sql/client';
 import { sqlWords } from './sql/tokens';
 import { availableDeskTabs, renderView, type DeskTab, type ViewModel, type Screen } from './ui/view';
@@ -72,6 +72,8 @@ async function restoreGame(game: SavedGame): Promise<boolean> {
   vm.tutorial = TutorialProgress.restore(game.tutorial);
   vm.medium = sql.mediumState;
   vm.infiniteDay = vm.medium?.day;
+  vm.verdictReason = undefined;
+  vm.verdictError = undefined;
   vm.sql = game.sql;
   vm.selectedTraveler = game.selectedTraveler;
   vm.notes = { ...game.notes };
@@ -244,6 +246,8 @@ async function begin(): Promise<void> {
     vm.screen = 'posto';
     vm.deskTab = 'terminal';
     vm.deskSecondary = null;
+    vm.verdictReason = undefined;
+    vm.verdictError = undefined;
     vm.sql = '';
     vm.selectedTraveler = 0;
     vm.notes = {};
@@ -320,18 +324,25 @@ function advance(): void {
   }
   render(advanced);
 }
-async function confirmVerdict(): Promise<void> {
-  if (!isInspection(vm.mode) || vm.busy || !canConfirmMedium(vm.medium) || vm.session.phase !== 'em-andamento') return;
+async function confirmVerdict(choice?: VerdictChoice): Promise<void> {
+  if (!isInspection(vm.mode) || vm.busy || !vm.connected || !vm.medium || vm.session.phase !== 'em-andamento') return;
+  if (vm.mode === 'infinito' ? !canConfirmMedium(vm.medium) : !choice || !isVerdictReason(vm.mode, choice.reason)) return;
   if (vm.session.tick()) { vm.screen = 'resultado'; render(true); return; }
-  const traveler = inspectionContent(vm.mode, vm.infiniteDay).travelers[vm.medium!.index];
+  const travelers = inspectionContent(vm.mode, vm.infiniteDay).travelers;
+  const traveler = travelers[vm.medium.index];
+  if (!traveler) return;
   const { startedAt, durationSeconds } = vm.session;
   if (startedAt === null || durationSeconds === null) return;
   const deadline = startedAt + durationSeconds * 1000;
-  vm.busy = true; vm.error = ''; render();
+  vm.busy = true;
+  vm.error = '';
+  vm.verdictError = undefined;
+  render();
   try {
-    vm.medium = await sql.confirm(traveler.id, deadline);
+    vm.medium = await sql.confirm(traveler.id, deadline, choice);
+    vm.verdictReason = undefined;
     if (vm.mode !== 'infinito') vm.session.addBonusSeconds(60);
-    if (vm.medium.index === inspectionContent(vm.mode, vm.infiniteDay).travelers.length) {
+    if (vm.medium.index === travelers.length) {
       vm.session.finish('concluido');
       vm.screen = 'resultado';
     } else if (vm.session.tick()) vm.screen = 'resultado';
@@ -339,8 +350,14 @@ async function confirmVerdict(): Promise<void> {
       vm.sql = '';
       vm.result = null;
     }
-  } catch (error) { vm.error = error instanceof Error ? error.message : 'Não foi possível confirmar.'; }
-  finally { vm.busy = false; render(true); }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Não foi possível confirmar.';
+    if (choice) vm.verdictError = message;
+    else vm.error = message;
+  } finally {
+    vm.busy = false;
+    render(!vm.verdictError);
+  }
 }
 let inputSaveTimer: ReturnType<typeof setTimeout>;
 function scheduleSave(): void {
@@ -362,6 +379,12 @@ root.addEventListener('input', event => {
 root.addEventListener('change', event => {
   if (!(event.target instanceof HTMLSelectElement) || vm.loading) return;
   const { id, value } = event.target;
+  if (id === 'verdict-reason' && isInspection(vm.mode) && !vm.busy) {
+    vm.verdictReason = isVerdictReason(vm.mode, value) ? value : undefined;
+    vm.verdictError = undefined;
+    render();
+    return;
+  }
   if (id === 'note-traveler') {
     const travelers = isInspection(vm.mode) ? inspectionContent(vm.mode, vm.infiniteDay).travelers : demo.travelers;
     const selected = travelers.find(traveler => String(traveler.id) === value);
@@ -397,6 +420,10 @@ root.addEventListener('click', event => {
   if (action === 'finish') { finish(); return; }
   if (action === 'execute') { void execute(); return; }
   if (action === 'confirm-verdict') { void confirmVerdict(); return; }
+  if (action === 'submit-verdict' && vm.verdictReason) {
+    void confirmVerdict({ approved: target.dataset.approved === 'true', reason: vm.verdictReason });
+    return;
+  }
   if (vm.loading || vm.busy) return;
   switch (action) {
     case 'home': navigate('inicio'); break;
@@ -415,6 +442,18 @@ root.addEventListener('click', event => {
     case 'easy': prepare('facil'); break;
     case 'medium': prepare('medio'); break;
     case 'advanced': prepare('avancado'); break;
+    case 'focus-verdict':
+      root.querySelector<HTMLSelectElement>('#verdict-reason')?.focus();
+      break;
+    case 'focus-rules':
+      if (isInspection(vm.mode)) {
+        if (vm.deskTab !== 'rules' && vm.deskSecondary !== 'rules') {
+          selectPrimaryTab('rules');
+          render();
+        }
+        root.querySelector<HTMLElement>('#inspection-rules-title')?.focus();
+      }
+      break;
     case 'focus-editor':
       if (vm.deskTab !== 'terminal' && vm.deskSecondary !== 'terminal') {
         showTerminal();

@@ -4,31 +4,29 @@ import { briefing, report } from './scenes';
 import { INFINITE_CASE_COUNT } from '../content/infinite';
 import { inspectionContent } from '../content/inspection';
 import { REASON_LABELS } from '../content/medium';
-import { canConfirmMedium, createMediumState, getPedagogicalProgress, mediumTotals, type MediumReceipt } from '../game/medium';
+import { canConfirmMedium, createMediumState, getPedagogicalProgress, isVerdictReason, mediumTotals, type MediumReceipt } from '../game/medium';
 import { formatTime } from '../game/session';
 
 export function mediumPresentation(vm: ViewModel): string {
   if (vm.mode === 'infinito') return briefing(vm, `Modo Infinito · Dia ${vm.infiniteDay!.day}`,
     `Fiscalize ${INFINITE_CASE_COUNT} viajantes em 10 minutos. Consulte o regulamento e registre os vereditos no Terminal SQL.`,
     '<p>Ao terminar o dia, confira o resultado e abra o próximo turno para receber novos viajantes.</p>', 'home');
-  const advanced = vm.mode === 'avancado';
   const { travelers } = inspectionContent(vm.mode, vm.infiniteDay);
-  return briefing(vm, 'Antes do turno', advanced
-    ? 'Cruze os registros da estação para fiscalizar os viajantes. Registre cada veredito no terminal.'
-    : 'O banco oficial chegou. Confira os registros e salve seu veredito com SQL.',
+  return briefing(vm, 'Antes do turno',
+    'Confira as regras e use o Terminal SQL para investigar os registros. No painel Veredito, escolha um motivo e clique em Aprovar ou Recusar para atender o próximo viajante.',
     `<p>${travelers.length} viajantes · Referência de 15/06/2186</p>
-     <p>Uma decisão correta vale 10 pontos. Uma justificativa correta vale mais 5.</p>
-     ${advanced ? '' : '<p>No primeiro atendimento, pratique inserir, atualizar e excluir rascunhos antes de salvar o veredito.</p>'}`);
+     <p>Cada decisão correta vale 10 pontos. Cada motivo correto vale mais 5. Atenda toda a fila para concluir o nível.</p>`);
 }
 
 export function mediumRegulations(vm: ViewModel): string {
   const content = inspectionContent(vm.mode, vm.infiniteDay);
-  return `<section class="regulations"><h2>Regulamento</h2>
+  const sqlVerdict = vm.mode === 'infinito';
+  return `<section class="regulations"><h2 id="inspection-rules-title" tabindex="-1">Regulamento</h2>
     <ol>${content.rules(vm.medium?.index ?? 0).map(rule => `<li>${escape(rule)}</li>`).join('')}</ol>
-    <h3>Códigos de motivo</h3>
-    <p><code>aprovado</code> aceita 1 para permitir e 0 para negar.</p>
+    <h3>Motivos do veredito</h3>
+    ${sqlVerdict ? '<p><code>aprovado</code> aceita 1 para permitir e 0 para negar.</p>' : ''}
     <dl class="reason-list">${Object.entries(REASON_LABELS)
-      .filter(([code]) => vm.mode !== 'medio' || code !== 'historico')
+      .filter(([code]) => isVerdictReason(content.level, code))
       .map(([code, label]) => `<div><dt><code>${code}</code></dt><dd>${escape(label)}</dd></div>`).join('')}</dl>
   </section>`;
 }
@@ -50,15 +48,52 @@ export function mediumPanel(vm: ViewModel): string {
   const task = inspectionContent(vm.mode, vm.infiniteDay).tasks[state.index];
   const progress = getPedagogicalProgress(state);
   return `<section class="mission" aria-labelledby="titulo-investigacao">
-    <h2 id="titulo-investigacao">${escape(task.title)}</h2>
+    <h2 id="titulo-investigacao">Como avançar</h2>
+    <ol class="inspection-steps">
+      <li>Confira a ficha e as regras do viajante atual.</li>
+      <li>Consulte o banco no Terminal SQL para reunir evidências.</li>
+      <li>Em <strong>Veredito</strong>, escolha um motivo e clique em <strong>Aprovar</strong> ou <strong>Recusar</strong>. A fila avança a cada decisão.</li>
+    </ol>
+    <div class="actions">
+      <button class="text-button" data-action="focus-rules">Ver regras</button>
+      <button class="text-button" data-action="focus-editor" ${vm.busy ? 'disabled' : ''}>Ir ao editor SQL</button>
+    </div>
+    <h3>${escape(task.title)}</h3>
     <p>${escape(task.explanation)}</p>
+    <p class="small muted">O exercício é opcional para avançar. Use o regulamento para conferir os requisitos de entrada.</p>
     <p class="small ${state.investigated ? 'success-text' : 'muted'}">${state.investigated
       ? '✓ Investigação concluída'
-      : `Recursos exigidos: ${escape(task.required.join(' · '))}`}</p>
+      : `Recursos do exercício: ${escape(task.required.join(' · '))}`}</p>
     <details><summary>Domínio de SQL · ${progress.percent}%</summary>
       <p>${progress.used.length} de ${progress.targets.length} recursos praticados.</p>
       <p>Utilizados: ${progress.used.length ? escape(progress.used.join(' · ')) : 'nenhum ainda'}.</p>
     </details>
+  </section>`;
+}
+
+export function inspectionVerdictPanel(vm: ViewModel): string {
+  const content = inspectionContent(vm.mode, vm.infiniteDay);
+  const state = vm.medium;
+  const traveler = content.travelers[state?.index ?? 0];
+  if (!traveler) return '';
+  const disabled = vm.busy || !vm.connected || !state;
+  const canSubmit = !disabled && isVerdictReason(content.level, vm.verdictReason);
+  const last = state?.receipts.at(-1);
+  return `<section class="mission inspection-verdict" aria-labelledby="titulo-veredito">
+    <h2 id="titulo-veredito">Veredito</h2>
+    <p>Decisão para <strong>${escape(traveler.nome)}</strong>. Os botões registram o veredito e avançam a fila.</p>
+    <label for="verdict-reason">Motivo</label>
+    <select id="verdict-reason"${disabled ? ' disabled' : ''}>
+      <option value="">Selecione um motivo</option>
+      ${Object.entries(REASON_LABELS).filter(([code]) => isVerdictReason(content.level, code))
+        .map(([code, label]) => `<option value="${code}"${code === vm.verdictReason ? ' selected' : ''}>${escape(label)}</option>`).join('')}
+    </select>
+    <div class="actions">
+      <button class="primary" data-action="submit-verdict" data-approved="true"${canSubmit ? '' : ' disabled'}>Aprovar</button>
+      <button class="secondary" data-action="submit-verdict" data-approved="false"${canSubmit ? '' : ' disabled'}>Recusar</button>
+    </div>
+    ${vm.verdictError ? `<p class="error" role="alert">${escape(vm.verdictError)}</p>` : ''}
+    ${last ? receiptView(last) : ''}
   </section>`;
 }
 
@@ -81,8 +116,10 @@ export function mediumConfirmation(vm: ViewModel): string {
   </section>`;
 }
 
-export function mediumReference(): string {
-  return '<p class="small muted">Os cadastros oficiais são somente leitura. Escreva apenas em rascunhos do viajante atual.</p>';
+export function mediumReference(vm: ViewModel): string {
+  return `<p class="small muted">Os cadastros oficiais são somente leitura. ${vm.mode === 'infinito'
+    ? 'Escreva apenas em rascunhos do viajante atual.'
+    : 'Registre sua decisão no painel Veredito.'}</p>`;
 }
 
 export function mediumSummary(vm: ViewModel): string {

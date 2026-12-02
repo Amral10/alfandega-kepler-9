@@ -2,7 +2,7 @@ import { counterDocuments, notebook, travelerDialogue, travelerPortrait } from '
 import { presentTraveler } from '../content/traveler-presentation';
 import { campaignView } from './campaign-view';
 import type { CampaignProgress } from '../game/campaign';
-import { mediumConfirmation, mediumPanel, mediumPresentation, mediumReference, mediumRegulations, mediumSummary } from './medium-view';
+import { inspectionVerdictPanel, mediumConfirmation, mediumPanel, mediumPresentation, mediumReference, mediumRegulations, mediumSummary } from './medium-view';
 import type { MediumState } from '../game/medium';
 import { inspectionContent, isInspection } from '../content/inspection';
 import { escape } from './html';
@@ -10,7 +10,7 @@ export { escape } from './html';
 import { art, back, briefing, robot } from './scenes';
 import { tutorialPanel, tutorialPresentation, tutorialReference, tutorialSummary } from './tutorial-view';
 import type { TutorialProgress } from '../game/tutorial';
-import type { BankMode, Traveler } from '../game/types';
+import type { BankMode, Traveler, VerdictReason } from '../game/types';
 import type { InfiniteDay } from '../content/infinite';
 import { demo } from '../content/demo';
 import { TUTORIAL_STEPS } from '../content/tutorial';
@@ -45,6 +45,8 @@ export interface ViewModel {
   mediumCompleted?: boolean;
   advancedCompleted?: boolean;
   medium?: MediumState;
+  verdictReason?: VerdictReason;
+  verdictError?: string;
   session: Session;
   sql: string;
   selectedTraveler: number;
@@ -158,7 +160,9 @@ function consoleScreen(vm: ViewModel): string {
       ${vm.error && vm.result ? '<p class="small muted">Último resultado concluído</p>' : ''}
       ${resultTables(vm.result)}
     </div>
-    ${isInspection(vm.mode) ? mediumConfirmation(vm) : ''}
+    ${vm.mode === 'medio' || vm.mode === 'avancado'
+      ? `<button class="text-button" data-action="focus-verdict" ${vm.busy || !vm.connected ? 'disabled' : ''}>Ir ao veredito →</button>` : ''}
+    ${vm.mode === 'infinito' ? mediumConfirmation(vm) : ''}
   </section>`;
 }
 
@@ -178,7 +182,7 @@ function deskPanel(vm: ViewModel, tab: DeskTab, travelers: readonly Traveler[], 
     case 'rules': return mediumRegulations(vm);
     case 'history': return historyScreen(vm);
     case 'notes': return notebook(vm, travelers, traveler);
-    case 'schema': return `${isInspection(vm.mode) ? mediumReference() : ''}
+    case 'schema': return `${isInspection(vm.mode) ? mediumReference(vm) : ''}
       ${schemaReference(vm.schemaView, vm.mode === 'facil')}
       ${vm.mode === 'facil' ? `<details class="desk-glossary" id="desk-glossary" data-keep-open><summary>Glossário do operador</summary>${tutorialReference()}</details>` : ''}`;
   }
@@ -266,6 +270,7 @@ function desk(vm: ViewModel): string {
         ${training ? tutorialPanel(vm) : inspection ? mediumPanel(vm) : ''}
         ${traveler && appearance ? travelerCard(vm, traveler, travelers.length, appearance) : ''}
         ${inspection && documents ? counterDocuments(documents) : ''}
+        ${inspection && !endless ? inspectionVerdictPanel(vm) : ''}
         ${inspection ? `<details class="queue"><summary>Fila do turno</summary>
           <ol>${travelers.map((entry, position) => `<li ${position === index ? 'aria-current="step"' : ''}>
             ${escape(entry.nome)} · ${position < index ? 'Confirmado' : position === index ? 'Em atendimento' : 'Aguardando'}</li>`).join('')}</ol>

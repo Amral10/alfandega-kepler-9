@@ -37,7 +37,7 @@ O build inclui JavaScript, CSS e o SQLite WebAssembly localmente, além do aviso
 - Erros explicados, cancelamento manual e limite automático de cinco segundos por execução.
 - Recuperação do banco a partir da última execução concluída e reinício sem recarregar a página.
 - Cronômetros separados: vinte minutos no fácil, quinze no médio e vinte no avançado. A demonstração é livre de cronômetro.
-- No médio: fila de atendimento, regulamento progressivo, rascunhos por SQL, confirmação, proteção de dados e feedback com pontuação.
+- No médio e no avançado: fila de atendimento, consulta de evidências em SQL, veredito por botões e feedback com pontuação.
 - Salvamento versionado do banco, fila, vereditos, editor e relógio; retomada após recarga.
 - Resumo da campanha com objetivos SQL, acertos, erros e pendências; reinício por nível ou de toda a campanha.
 - Interface em português, navegação por teclado e layout adaptável.
@@ -77,10 +77,8 @@ O glossário e o mapa de tabelas apresentam os campos futuros. Neste nível só 
 A atualização oficial substitui o banco do tutorial por oito tabelas preenchidas ao entrar no turno. A conclusão do fácil é preservada na campanha. A fila do médio tem seis viajantes e quinze minutos iniciais.
 
 1. Leia a ficha e as regras do atendimento, com referência fixa em **15/06/2186**. Identidade e visto são obrigatórios desde o início; análise biológica passa a ser exigida no terceiro viajante e exame de Febre de Íon no quinto.
-2. Execute a investigação proposta. Ela exige um resultado correto e os recursos SQL indicados, sem comparar a consulta com uma string literal. Comentários e textos entre aspas não contam como comandos.
-3. Consulte documentos, vistos, análises e exames escrevendo suas consultas a partir do esquema. A investigação guiada não substitui a conferência de todos os requisitos ativos.
-4. Registre o rascunho em `vereditos`. No primeiro atendimento, pratique INSERT, uma alteração real de decisão/motivo com UPDATE, DELETE e nova inserção. Cada execução avança no máximo uma etapa. Nos demais atendimentos, basta inserir o rascunho e revisar.
-5. Ajuste decisão e motivo antes de **Confirmar veredito e avançar**. A confirmação exige exatamente um rascunho do viajante atual. A decisão passa a ser protegida, recebe avaliação e a fila avança uma vez.
+2. Consulte documentos, vistos, análises e exames no Terminal SQL para conferir os requisitos ativos. O exercício sugerido é opcional e marca os recursos SQL praticados quando a consulta retorna os dados pedidos.
+3. No painel **Veredito**, escolha um motivo e clique em **Aprovar** ou **Recusar**. O jogo grava a decisão na tabela `vereditos`, avalia o atendimento e passa ao próximo viajante. A fila completa conclui o nível.
 
 | Código de motivo | Uso |
 | --- | --- |
@@ -90,7 +88,7 @@ A atualização oficial substitui o banco do tutorial por oito tabelas preenchid
 | `biologia` | Não há análise compatível realizada até a referência |
 | `exame` | Não há exame de Febre de Íon negativo com as datas exigidas |
 
-Use `aprovado = 1` para permitir e `0` para negar. Se houver várias falhas, escolha a primeira na ordem identidade, visto, biologia, exame. `UPDATE` e `DELETE` continuam disponíveis para rascunhos até a confirmação; o botão de confirmação não pode ser substituído por `UPDATE confirmado = 1`.
+Se houver várias falhas, escolha a primeira na ordem identidade, visto, biologia, exame. Os botões salvam e confirmam a decisão em uma única operação. O terminal ainda permite exercícios opcionais de escrita em rascunhos, que são substituídos pela decisão do painel para o viajante atual.
 
 | Avaliação por viajante | Pontos |
 | --- | --- |
@@ -190,4 +188,4 @@ A fila avançada tem quatro viajantes e vinte minutos iniciais. São quatro inve
 
 As investigações exigem INNER JOIN, GROUP BY, COUNT, SUM, AVG, MIN, MAX e HAVING. Consultas equivalentes são aceitas; comentários, textos e aliases não simulam recursos SQL. As funções agregadas precisam ser chamadas como funções. Os casos incluem vistos antigos, doenças sem laudo válido, documento divergente e comparação de resultados biológicos.
 
-A escrita isolada, confirmação e pontuação de 15 pontos por viajante são compartilhadas com o médio. A prática de quatro escritas não se repete: insira um rascunho e revise por UPDATE/DELETE se necessário. Veja [a validação da Parte 4](docs/validacao-parte-04.md). O salvamento persistente inclui o banco e a fila deste nível.
+O painel de veredito segue o mesmo fluxo do médio, com o motivo de histórico disponível no seletor. Cada viajante vale até 15 pontos. Veja [a validação da Parte 4](docs/validacao-parte-04.md). O salvamento persistente inclui o banco e a fila deste nível.

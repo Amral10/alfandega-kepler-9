@@ -295,7 +295,7 @@ details > p, details > ul { margin-top: .55rem; }
 .console-tabs button[aria-pressed="true"], .schema-switch button[aria-pressed="true"] { color: var(--ink); background: var(--amber); }
 .console-options { padding: .45rem .65rem; background: var(--screen); border-radius: .65rem; }
 .console-options label { font-size: .85rem; font-weight: 750; }
-.console-options select {
+.console-options select, .inspection-verdict select {
   min-block-size: 40px;
   max-inline-size: 100%;
   padding: .35rem .6rem;
@@ -338,6 +338,11 @@ table { border-collapse: collapse; width: 100%; font: .85rem/1.5 var(--mono); }
 th, td { padding: .45rem .65rem; text-align: left; border-bottom: 1px solid var(--iris); max-width: 26rem; overflow-wrap: anywhere; }
 th { background: var(--mint); color: var(--ink); }
 .verdict-panel button { margin-top: .4rem; }
+.inspection-steps { padding-inline-start: 1.25rem; }
+.inspection-steps li + li { margin-block-start: .35rem; }
+.inspection-verdict label { display: block; font-weight: 750; }
+.inspection-verdict select { inline-size: 100%; margin-block: .25rem .65rem; }
+.inspection-verdict .receipt { margin-block-start: .65rem; }
 .history-entry { padding-top: .6rem; margin-top: .7rem; border-top: 1px solid var(--iris); }
 .history-entry pre { white-space: pre-wrap; margin-bottom: .5rem; }
 .schema-fields { display: flex; flex-wrap: wrap; gap: .35rem; }
@@ -486,6 +491,7 @@ dialog::backdrop { background: #10162dd9; }
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .traveler-column { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
   .mission { grid-column: 1 / -1; grid-row: 2; }
+  .inspection-verdict { grid-row: auto; }
   .booth { height: clamp(10rem, 24vh, 13rem); }
   .training-desk .traveler-column { grid-template-columns: minmax(0, 1fr); }
   .training-desk .mission, .training-desk .passport { grid-column: 1; grid-row: auto; }

@@ -3,7 +3,7 @@ import { checkDatabaseSize, validateDatabase } from './checkpoint';
 import { collectStatement } from './results';
 import { MediumEngine } from './medium-engine';
 import type { MediumState } from '../game/medium';
-import type { BankMode } from '../game/types';
+import type { BankMode, VerdictChoice } from '../game/types';
 import type { TutorialStepId } from '../content/tutorial';
 import { validateTutorial } from '../game/tutorial-validation';
 import type { Database, SqlJsStatic } from 'sql.js';
@@ -29,9 +29,9 @@ export class SqlEngine {
   export(): Uint8Array { return this.medium?.export() ?? this.snapshot.slice(); }
   exportMediumState(): MediumState | undefined { return this.medium?.exportState(); }
   presentedDocuments() { return this.medium?.presentedDocuments(); }
-  confirm(travelerId: number, deadline: number, now = Date.now()): MediumState {
+  confirm(travelerId: number, deadline: number, now = Date.now(), choice?: VerdictChoice): MediumState {
     if (!this.medium) throw new Error('Confirmação disponível apenas nos níveis de fiscalização.');
-    return this.medium.confirm(travelerId, deadline, now);
+    return this.medium.confirm(travelerId, deadline, now, choice);
   }
 
   execute(sql: string, objective?: TutorialStepId): QueryResult {

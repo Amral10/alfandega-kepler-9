@@ -3,7 +3,8 @@ import type { SqlJsStatic, Statement } from 'sql.js';
 import { inspectionContent, type InspectionLevel } from '../content/inspection';
 import { INFINITE_DATE } from '../content/infinite';
 import { assessAdvanced, assessInspection } from '../game/advanced-evaluation';
-import { canConfirmMedium, createMediumState, type MediumState } from '../game/medium';
+import type { VerdictChoice } from '../game/types';
+import { canConfirmMedium, createMediumState, isVerdictReason, type MediumState } from '../game/medium';
 import { assessMedium } from '../game/medium-evaluation';
 import { MAX_ROWS, MAX_SQL_LENGTH, MAX_STATEMENTS, type Cell, type PresentedDocuments, type QueryResult } from './protocol';
 import { collectStatement, equivalentResult } from './results';
@@ -141,16 +142,27 @@ export class MediumEngine {
     } finally { reader.close(); writer.close(); }
   }
 
-  confirm(travelerId: number, deadline: number, now = Date.now()): MediumState {
+  confirm(travelerId: number, deadline: number, now = Date.now(), choice?: VerdictChoice): MediumState {
     // Idempotência: repetir a confirmação antiga não confirma o próximo viajante.
     if (this.state.receipts.some(r => r.travelerId === travelerId)) return this.exportState();
     if (!Number.isFinite(deadline) || now >= deadline) throw new Error('O tempo do turno terminou. Não é possível confirmar.');
     const current = this.content.travelers[this.state.index];
     if (!current || current.id !== travelerId) throw new Error('Esse viajante não está em atendimento.');
-    if (!canConfirmMedium(this.state)) throw new Error('Conclua e mantenha exatamente um rascunho de veredito antes de confirmar.');
+    if (choice !== undefined) {
+      if (!choice || typeof choice.approved !== 'boolean' || !isVerdictReason(this.level, choice.reason)) {
+        throw new Error('Escolha uma decisão e um motivo válidos.');
+      }
+    } else if (!canConfirmMedium(this.state)) {
+      throw new Error('Conclua e mantenha exatamente um rascunho de veredito antes de confirmar.');
+    }
     const db = new this.SQL.Database(this.snapshot);
     try {
       db.run('PRAGMA foreign_keys = ON');
+      if (choice) {
+        db.run('DELETE FROM vereditos WHERE viajante_id=? AND confirmado=0', [travelerId]);
+        db.run('INSERT INTO vereditos (viajante_id, aprovado, motivo) VALUES (?, ?, ?)',
+          [travelerId, choice.approved ? 1 : 0, choice.reason]);
+      }
       const drafts = draftsFor(db, travelerId);
       if (drafts.length !== 1) throw new Error('É necessário exatamente um rascunho válido.');
       const receipt = this.level === 'infinito'
@@ -160,8 +172,13 @@ export class MediumEngine {
       const state = this.exportState();
       state.receipts.push(receipt); state.index++;
       state.investigated = false; state.practice = 'insert'; state.drafts = [];
-      state.feedback = 'Novo atendimento: investigue os registros e insira seu veredito por SQL.';
-      this.snapshot = db.export(); this.state = state;
+      state.feedback = this.level === 'infinito'
+        ? 'Novo atendimento: investigue os registros e insira seu veredito por SQL.'
+        : 'Novo atendimento: confira as regras e registre a decisão no painel de veredito.';
+      const next = db.export();
+      checkDatabaseSize(next);
+      this.snapshot = next;
+      this.state = state;
       return this.exportState();
     } finally { db.close(); }
   }

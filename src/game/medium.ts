@@ -1,3 +1,4 @@
+import { REASON_LABELS } from '../content/medium';
 import type { InfiniteDay } from '../content/infinite';
 import type { Verdict, VerdictReason } from './types';
 import { inspectionContent, type InspectionLevel } from '../content/inspection';
@@ -23,8 +24,13 @@ export function createMediumState(level: InspectionLevel = 'medio', day?: Infini
 export function canConfirmMedium(state?: MediumState): boolean {
   return !!state && state.index < inspectionContent(state.level, state.day).travelers.length && state.drafts.length === 1;
 }
+export function isVerdictReason(level: InspectionLevel, reason: unknown): reason is VerdictReason {
+  return typeof reason === 'string' && Object.hasOwn(REASON_LABELS, reason) &&
+    (level !== 'medio' || reason !== 'historico');
+}
+
 export const MEDIUM_ALL_TARGETS = [
-  'SELECT', 'WHERE', 'AS', 'AND', 'OR', 'NOT', 'ORDER BY', 'LIMIT', 'INSERT INTO', 'UPDATE', 'DELETE'
+  'SELECT', 'WHERE', 'AS', 'AND', 'OR', 'NOT', 'ORDER BY', 'LIMIT'
 ] as const;
 
 export const ADVANCED_ALL_TARGETS = [

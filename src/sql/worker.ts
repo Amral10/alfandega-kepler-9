@@ -18,7 +18,7 @@ scope.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       reply({ id: request.id, type: 'ready', snapshot: engine.export(), medium: engine.exportMediumState(), documents: engine.presentedDocuments() });
     } else if (request.type === 'confirm') {
       if (!engine) throw new Error('Banco ainda não inicializado.');
-      const medium = engine.confirm(request.travelerId, request.deadline);
+      const medium = engine.confirm(request.travelerId, request.deadline, undefined, request.choice);
       reply({ id: request.id, type: 'confirmed', snapshot: engine.export(), medium });
     } else {
       if (!engine) throw new Error('Banco ainda não inicializado. Reinicie a sessão.');

@@ -253,7 +253,17 @@ test('fiscalização mostra o objetivo e o resultado do jogador sem revelar solu
   };
 
   const desk = renderView(vm);
+  assert.match(desk, /Como avançar/);
   assert.match(desk, /Consultar exames de Borin/);
+  assert.match(desk, /<select id="verdict-reason"/);
+  assert.match(desk, /<option value="historico"/);
+  assert.match(desk, /data-approved="false" disabled>Recusar/);
+  assert.doesNotMatch(desk, /data-action="confirm-verdict"|Insira um rascunho/);
+  const ready = renderView({ ...vm, verdictReason: 'exame' });
+  assert.match(ready, /<option value="exame" selected>/);
+  assert.match(ready, /data-approved="true">Aprovar/);
+  const medium = renderView({ ...vm, mode: 'medio', medium: new SqlEngine(SQL, undefined, 'medio').exportMediumState() });
+  assert.doesNotMatch(medium, /<option value="historico"/);
   assert.match(desk, /aria-describedby="editor-shortcut"\s*>\s*<\/textarea>/);
   assert.doesNotMatch(desk, /Resfriado de Plasma|inspection-hint|guia de sintaxe/);
   vm.deskTab = 'rules';

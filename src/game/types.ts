@@ -3,6 +3,7 @@ export type Phase = 'apresentacao' | 'em-andamento' | 'encerrada';
 export type EndReason = 'manual' | 'tempo' | 'concluido';
 export type BankMode = 'demo' | LevelId | 'infinito';
 export type VerdictReason = 'regular' | 'identidade' | 'visto' | 'biologia' | 'exame' | 'historico';
+export interface VerdictChoice { approved: boolean; reason: VerdictReason }
 
 export interface LevelConfig {
   id: LevelId;

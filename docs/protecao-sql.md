@@ -23,7 +23,7 @@ Uma escrita que usa subconsulta também só enxerga vereditos. Para conferir ide
 
 ## Confirmação e recuperação
 
-Só a operação interna de confirmação pode definir `confirmado = 1`. Ela exige id do atendimento atual, prazo não expirado, investigação concluída, prática concluída e exatamente um rascunho válido. O banco principal tem ainda índice único parcial para decisões finalizadas por viajante.
+Só a operação interna de confirmação pode definir `confirmado = 1`. Ela exige o id do atendimento atual e um prazo válido. No médio e no avançado, o painel fornece a decisão e o motivo. No Modo Infinito, a confirmação usa um único rascunho válido. O banco principal tem ainda índice único parcial para decisões finalizadas por viajante.
 
 A confirmação registra um recibo no estado JavaScript e incrementa a fila. Repetir um id já confirmado devolve o estado existente, sem duplicar pontuação ou confirmar outra pessoa. O checkpoint externo ao worker inclui banco e estado da fila: cancelar ou expirar uma execução restaura ambos, em vez de reiniciar atendimentos ou carregar o cenário de demonstração.
 

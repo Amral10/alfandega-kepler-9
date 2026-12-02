@@ -1,7 +1,7 @@
 import type { SqlCheckpoint } from './checkpoint';
 import type { InfiniteDay } from '../content/infinite';
 import { createMediumState, type MediumState } from '../game/medium';
-import type { BankMode } from '../game/types';
+import type { BankMode, VerdictChoice } from '../game/types';
 import type { TutorialStepId } from '../content/tutorial';
 import { QUERY_TIMEOUT_MS, type PresentedDocuments, type QueryResult, type WorkerRequest, type WorkerResponse } from './protocol';
 
@@ -120,11 +120,11 @@ export class SqlClient {
     } finally { this.busy = false; }
   }
 
-  async confirm(travelerId: number, deadline: number): Promise<MediumState> {
+  async confirm(travelerId: number, deadline: number, choice?: VerdictChoice): Promise<MediumState> {
     if (this.busy || !this.connected) throw new Error('Aguarde a conexão e a operação atual.');
     this.busy = true;
     try {
-      const response = await this.request({ id: ++this.sequence, type: 'confirm', travelerId, deadline }, this.timeout);
+      const response = await this.request({ id: ++this.sequence, type: 'confirm', travelerId, deadline, choice }, this.timeout);
       if (response.type !== 'confirmed') throw new Error('Resposta inesperada ao confirmar.');
       this.snapshot = response.snapshot; this.medium = response.medium;
       return structuredClone(response.medium);

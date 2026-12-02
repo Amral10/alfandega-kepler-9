@@ -1,5 +1,5 @@
 import type { MediumState } from '../game/medium';
-import type { BankMode } from '../game/types';
+import type { BankMode, VerdictChoice } from '../game/types';
 import type { TutorialStepId } from '../content/tutorial';
 import type { TutorialValidation } from '../game/tutorial';
 export type Cell = string | number | null;
@@ -14,7 +14,7 @@ export interface PresentedDocuments {
 export type WorkerRequest =
   | { id: number; type: 'initialize'; snapshot?: Uint8Array; mode?: BankMode; medium?: MediumState }
   | { id: number; type: 'execute'; sql: string; objective?: TutorialStepId }
-  | { id: number; type: 'confirm'; travelerId: number; deadline: number };
+  | { id: number; type: 'confirm'; travelerId: number; deadline: number; choice?: VerdictChoice };
 export type WorkerResponse =
   | { id: number; type: 'ready'; snapshot: Uint8Array; medium?: MediumState; documents?: PresentedDocuments[] }
   | { id: number; type: 'result'; result: QueryResult; snapshot: Uint8Array }
