@@ -30,8 +30,7 @@ test('gera sete viajantes, quatro regulares e três tipos distintos de irregular
     for (const traveler of roster) {
       seenPortraits.add(traveler.portrait);
       assert.ok(existsSync(new URL(`../public/arte/${traveler.portrait}.webp`, import.meta.url)));
-      engine.execute(`INSERT INTO vereditos(viajante_id,aprovado,motivo) VALUES(${traveler.id},1,'regular')`);
-      engine.confirm(traveler.id, 601000, 2000);
+      engine.confirm(traveler.id, 601000, 2000, { approved: true, reason: 'regular' });
     }
     const result = engine.exportMediumState()!;
     const irregular = result.receipts.filter(receipt => receipt.expectedReason !== 'regular');
@@ -97,17 +96,36 @@ test('o dia usa dez minutos, protege registros e salva separado da campanha', ()
   const desk = renderView(vm);
   assert.match(desk, /<h1>Modo Infinito<\/h1>/);
   assert.match(desk, /Dia 2 · Viajante 2 de 7/);
+  assert.match(desk, /class="desk desk-with-verdict"/);
+  assert.match(desk, /class="inspection-verdict"/);
+  assert.match(desk, /<option value="historico"/);
+  assert.match(desk, /data-approved="false" disabled>Recusar/);
+  assert.doesNotMatch(desk, /data-action="confirm-verdict"|Confirme o rascunho/i);
+  const presentation = renderView({ ...vm, screen: 'apresentacao' });
+  assert.match(presentation, /Escolha um motivo no rodapé/);
   assert.doesNotMatch(desk, /data-action="infinite"/);
   assert.match(renderView(vm), /arte\/infinito-\d+\.webp/);
   assert.doesNotMatch(renderView(vm), /data-action="restart"/);
   vm.deskSecondary = 'rules';
-  const counter = renderView(vm);
+  const counter = renderView({ ...vm, compactDesk: true, verdictReason: 'regular' });
   assert.match(counter, /aria-label="Documentos apresentados"/);
   assert.doesNotMatch(counter, /Caderno|note-editor|Conferir &lt;rascunho&gt;/);
   assert.match(counter, /id="sql-editor"/);
+  assert.match(counter, /data-approved="true">Aprovar/);
+  assert.equal(counter.match(/id="verdict-reason"/g)?.length, 1);
   assert.match(counter, /id="counter-identity-2"/);
   assert.match(counter, /Sobre o trajeto/);
   assert.match(counter, /arte\/acessorio-[a-z]+\.webp/);
+  const choice = { approved: true, reason: 'regular' } as const;
+  assert.throws(() => restored.confirm(2, 601000, 601000, choice), /tempo/);
+  assert.equal(restored.exportMediumState()!.drafts.length, 1);
+  const next = restored.confirm(2, 601000, 3000, choice);
+  assert.equal(next.index, 2);
+  assert.deepEqual(next.drafts, []);
+  assert.deepEqual(restored.execute('SELECT viajante_id, aprovado, motivo, confirmado FROM vereditos ORDER BY viajante_id').tables[0].rows,
+    [[1, 1, 'regular', 1], [2, 1, 'regular', 1]]);
+  assert.equal(restored.confirm(2, 601000, 3000, choice).index, 2);
+  vm.medium = next;
   vm.screen = 'resultado';
   assert.match(renderView(vm), /data-action="next-day".*Iniciar dia 3/);
 });

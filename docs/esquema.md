@@ -37,7 +37,7 @@ Lia Azevedo, humana da Terra, segue para Europa. Oryn Tal, neriano de Nereida, s
 
 A tabela `restricoes` registra uma exigência de visto por destino, para Europa e Titã. O campo `restricoes.id` identifica a regra. Para verificar um viajante, use `vistos.viajante_id` e compare `vistos.validade` com a data de referência `2186-06-15`. A tabela `vereditos` começa vazia. Nenhuma tabela armazena decisão esperada ou pontuação. A demonstração apresenta os dados para exploração e não avalia a entrada dos viajantes.
 
-A demonstração permite alterações livres. No médio, as permissões e os gatilhos do banco isolado restringem a escrita aos rascunhos do viajante atual. O índice parcial `veredito_final_unico` garante um veredito confirmado por viajante; no médio e no avançado, o painel substitui os rascunhos do viajante atual antes de confirmar o veredito.
+A demonstração permite alterações livres. No médio, as permissões e os gatilhos do banco isolado restringem a escrita aos rascunhos do viajante atual. O índice parcial `veredito_final_unico` garante um veredito confirmado por viajante; a barra de veredito substitui os rascunhos do viajante atual antes de confirmar a decisão.
 
 ## Atualização oficial do nível médio
 

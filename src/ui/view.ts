@@ -2,7 +2,7 @@ import { counterDocuments, travelerDialogue, travelerPortrait } from './counter-
 import { presentTraveler } from '../content/traveler-presentation';
 import { campaignView } from './campaign-view';
 import type { CampaignProgress } from '../game/campaign';
-import { inspectionVerdictPanel, mediumConfirmation, mediumPanel, mediumPresentation, mediumReference, mediumRegulations, mediumSummary } from './medium-view';
+import { inspectionVerdictPanel, mediumPanel, mediumPresentation, mediumReference, mediumRegulations, mediumSummary } from './medium-view';
 import type { MediumState } from '../game/medium';
 import { inspectionContent, isInspection } from '../content/inspection';
 import { escape } from './html';
@@ -166,7 +166,6 @@ function consoleScreen(vm: ViewModel): string {
       ${vm.error && vm.result ? '<p class="small muted">Último resultado concluído</p>' : ''}
       ${resultTables(vm.result)}
     </div>
-    ${vm.mode === 'infinito' ? mediumConfirmation(vm) : ''}
   </section>`;
 }
 
@@ -185,7 +184,7 @@ function deskPanel(vm: ViewModel, tab: DeskTab): string {
     case 'terminal': return consoleScreen(vm);
     case 'rules': return mediumRegulations(vm);
     case 'history': return historyScreen(vm);
-    case 'schema': return `${isInspection(vm.mode) ? mediumReference(vm) : ''}
+    case 'schema': return `${isInspection(vm.mode) ? mediumReference() : ''}
       ${schemaReference(vm.schemaView, vm.mode === 'facil')}
       ${vm.mode === 'facil' ? `<details class="desk-glossary" id="desk-glossary" data-keep-open><summary>Glossário do operador</summary>${tutorialReference()}</details>` : ''}`;
   }
@@ -237,11 +236,10 @@ function desk(vm: ViewModel): string {
   const documents = vm.documents?.find(entry => entry.travelerId === traveler?.id);
   const training = vm.mode === 'facil';
   const endless = vm.mode === 'infinito';
-  const hasVerdictBar = inspection && !endless;
   const isDemo = vm.mode === 'demo';
   const progress = inspection ? `${endless ? `Dia ${vm.infiniteDay!.day} · ` : ''}Viajante ${index + 1} de ${travelers.length}`
     : training ? `Etapa ${vm.tutorial.position + 1} de ${TUTORIAL_STEPS.length}` : '';
-  return `<main id="conteudo" tabindex="-1" class="desk${hasVerdictBar ? ' desk-with-verdict' : ''}">
+  return `<main id="conteudo" tabindex="-1" class="desk${inspection ? ' desk-with-verdict' : ''}">
     <header class="desk-heading">
       <h1>${deskTitles[vm.mode]}</h1>
       ${progress ? `<p class="shift-progress">${progress}</p>` : ''}
@@ -285,7 +283,7 @@ function desk(vm: ViewModel): string {
       </aside>
       ${deskConsole(vm)}
     </div>
-    ${hasVerdictBar ? inspectionVerdictPanel(vm) : ''}
+    ${inspection ? inspectionVerdictPanel(vm) : ''}
   </main>`;
 }
 

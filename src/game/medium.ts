@@ -19,7 +19,7 @@ export interface MediumState {
   feedback: string;
 }
 export function createMediumState(level: InspectionLevel = 'medio', day?: InfiniteDay): MediumState {
-  return { level, ...(day ? { day } : {}), index: 0, investigated: false, practice: 'insert', drafts: [], receipts: [], learned: [], feedback: 'Execute a investigação e prepare um rascunho antes de confirmar.' };
+  return { level, ...(day ? { day } : {}), index: 0, investigated: false, practice: 'insert', drafts: [], receipts: [], learned: [], feedback: 'Confira as regras e registre a decisão no rodapé.' };
 }
 export function canConfirmMedium(state?: MediumState): boolean {
   return !!state && state.index < inspectionContent(state.level, state.day).travelers.length && state.drafts.length === 1;

@@ -340,12 +340,11 @@ details > p, details > ul { margin-top: .55rem; }
 #sql-editor::placeholder { color: var(--muted); }
 .editor-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: .65rem; flex-wrap: wrap; padding-top: .7rem; }
 #editor-shortcut { margin-right: auto; }
-.results, .verdict-panel { margin-top: .65rem; border-top: 1px solid var(--iris); padding-top: .45rem; }
+.results { margin-top: .65rem; border-top: 1px solid var(--iris); padding-top: .45rem; }
 .table-scroll { overflow: auto; max-height: clamp(8rem, 32dvh, 18rem); border: 1px solid var(--mint); border-radius: .45rem; }
 table { border-collapse: collapse; width: 100%; font: .85rem/1.5 var(--mono); }
 th, td { padding: .45rem .65rem; text-align: left; border-bottom: 1px solid var(--iris); max-width: 26rem; overflow-wrap: anywhere; }
 th { background: var(--mint); color: var(--ink); }
-.verdict-panel button { margin-top: .4rem; }
 .inspection-verdict {
   position: sticky;
   inset-block-end: 0;
@@ -381,7 +380,7 @@ th { background: var(--mint); color: var(--ink); }
 .history-entry { padding-top: .6rem; margin-top: .7rem; border-top: 1px solid var(--iris); }
 .history-entry pre { white-space: pre-wrap; margin-bottom: .5rem; }
 .schema-fields { display: flex; flex-wrap: wrap; gap: .35rem; }
-.schema-fields code, .reason-list code { background: var(--screen); padding: .15rem .35rem; border-radius: .25rem; }
+.schema-fields code { background: var(--screen); padding: .15rem .35rem; border-radius: .25rem; }
 .schema-switch { justify-content: start; }
 .schema-switch button { flex: 0 1 auto; border: 1px solid var(--iris); }
 .schema-panel > details { padding: .45rem .6rem; background: var(--screen); border-radius: .55rem; }
@@ -461,8 +460,6 @@ th { background: var(--mint); color: var(--ink); }
 
 .regulations ol, .manual-copy ul { padding-inline-start: 1.4rem; }
 .regulations li, .manual-copy li { margin-block: .4rem; }
-.reason-list > div { display: grid; grid-template-columns: minmax(5.5rem, auto) 1fr; gap: .5rem; margin-block: .3rem; }
-.reason-list dd { margin: 0; }
 
 .report-scene { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.2fr); gap: 1rem; align-items: center; }
 .report-portrait, .campaign-robot { align-self: end; justify-self: center; }

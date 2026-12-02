@@ -3,7 +3,7 @@ import { newCampaign, recordLevel } from './game/campaign';
 import { INFINITE_SAVE_KEY, readProgress, writeProgress, clearProgress, encodeBytes, checkpointFromSave, type SavedGame, type StoragePort } from './game/persistence';
 import './style.css';
 import { inspectionContent, isInspection } from './content/inspection';
-import { canConfirmMedium, isVerdictReason } from './game/medium';
+import { isVerdictReason } from './game/medium';
 import { durationFor, formatTime, Session } from './game/session';
 import { TutorialProgress } from './game/tutorial';
 import type { BankMode, VerdictChoice } from './game/types';
@@ -325,9 +325,9 @@ function advance(): void {
   }
   render(advanced);
 }
-async function confirmVerdict(choice?: VerdictChoice): Promise<void> {
+async function confirmVerdict(choice: VerdictChoice): Promise<void> {
   if (!isInspection(vm.mode) || vm.busy || !vm.connected || !vm.medium || vm.session.phase !== 'em-andamento') return;
-  if (vm.mode === 'infinito' ? !canConfirmMedium(vm.medium) : !choice || !isVerdictReason(vm.mode, choice.reason)) return;
+  if (!isVerdictReason(vm.mode, choice.reason)) return;
   if (vm.session.tick()) { vm.screen = 'resultado'; render(true); return; }
   const travelers = inspectionContent(vm.mode, vm.infiniteDay).travelers;
   const traveler = travelers[vm.medium.index];
@@ -352,13 +352,11 @@ async function confirmVerdict(choice?: VerdictChoice): Promise<void> {
       vm.result = null;
     }
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Não foi possível confirmar.';
-    if (choice) vm.verdictError = message;
-    else vm.error = message;
+    vm.verdictError = error instanceof Error ? error.message : 'Não foi possível confirmar.';
   } finally {
     vm.busy = false;
-    render(!choice || vm.screen !== 'posto');
-    if (choice && vm.screen === 'posto') {
+    render(vm.screen !== 'posto');
+    if (vm.screen === 'posto') {
       root.querySelector<HTMLSelectElement>('#verdict-reason')?.focus({ preventScroll: true });
     }
   }
@@ -410,7 +408,6 @@ root.addEventListener('click', event => {
   if (action === 'cancel') { sql.cancel(); return; }
   if (action === 'finish') { finish(); return; }
   if (action === 'execute') { void execute(); return; }
-  if (action === 'confirm-verdict') { void confirmVerdict(); return; }
   if (action === 'submit-verdict' && vm.verdictReason) {
     void confirmVerdict({ approved: target.dataset.approved === 'true', reason: vm.verdictReason });
     return;

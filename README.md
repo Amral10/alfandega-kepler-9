@@ -37,7 +37,7 @@ O build inclui JavaScript, CSS e o SQLite WebAssembly localmente, além do aviso
 - Erros explicados, cancelamento manual e limite automático de cinco segundos por execução.
 - Recuperação do banco a partir da última execução concluída e reinício sem recarregar a página.
 - Cronômetros separados: vinte minutos no fácil, quinze no médio e vinte no avançado. A demonstração é livre de cronômetro.
-- No médio e no avançado: fila de atendimento, consulta de evidências em SQL, veredito por botões e feedback com pontuação.
+- Nos turnos de fiscalização, consulte evidências em SQL e registre os vereditos pelos botões do rodapé.
 - Salvamento versionado do banco, fila, vereditos, editor e relógio; retomada após recarga.
 - Resumo da campanha com objetivos SQL, acertos, erros e pendências; reinício por nível ou de toda a campanha.
 - Interface em português, navegação por teclado e layout adaptável.
@@ -55,7 +55,7 @@ Use **Ctrl + Enter** ou **⌘ + Enter** no editor para executar. Na demonstraç�
 
 Abra **Modo Infinito** no menu principal para jogar fora da campanha. Cada dia tem **sete viajantes** e **dez minutos**, contados a partir da abertura do posto. A fila é embaralhada e contém quatro casos regulares e três irregulares de categorias distintas. Documentos, vistos, análises, exames e histórico variam entre os dias. Cada fila usa sete retratos diferentes, sorteados entre doze ilustrações.
 
-O dia termina quando todos os vereditos forem confirmados, quando o tempo acabar ou quando você encerrar o turno. O resumo mostra acertos, erros e pendências. **Iniciar dia seguinte** abre um novo banco, com nova fila e cronômetro completo. O Modo Infinito salva o dia e o banco em uma chave separada neste navegador. Ao recarregar durante o turno, a fila permanece a mesma e o relógio continua correndo.
+Consulte as evidências no Terminal SQL. Na barra **Veredito**, escolha o motivo e clique em **Aprovar** ou **Recusar** para avançar. O dia termina quando todos os vereditos forem confirmados, quando o tempo acabar ou quando você encerrar o turno. O resumo mostra acertos, erros e pendências. **Iniciar dia seguinte** abre um novo banco, com nova fila e cronômetro completo. O Modo Infinito salva o dia e o banco em uma chave separada neste navegador. Ao recarregar durante o turno, a fila permanece a mesma e o relógio continua correndo.
 
 ## Como concluir o nível fácil
 

@@ -128,13 +128,9 @@ export class MediumEngine {
       if (writes.has('UPDATE') && oneDraft) state.learned = [...new Set([...state.learned, 'UPDATE'])];
       if (writes.has('DELETE')) state.learned = [...new Set([...state.learned, 'DELETE'])];
 
-      state.feedback = canConfirmMedium(state)
-        ? (state.investigated
-          ? 'Investigação e rascunho prontos. Você cumpriu o objetivo pedagógico! Confira antes de confirmar.'
-          : 'Veredito pronto. Você pode confirmar agora ou concluir a consulta investigativa para bônus de aprendizado.')
-        : (state.drafts.length === 0
-          ? 'Insira um rascunho de veredito em vereditos para poder confirmar.'
-          : 'Há rascunhos duplicados: mantenha exatamente um rascunho deste viajante antes de confirmar.');
+      state.feedback = state.investigated
+        ? 'Investigação concluída. Registre a decisão no rodapé.'
+        : 'Confira as evidências e registre a decisão no rodapé.';
       const next=reader.export();checkDatabaseSize(next);
       this.snapshot = next;
       this.state = state;
@@ -172,9 +168,7 @@ export class MediumEngine {
       const state = this.exportState();
       state.receipts.push(receipt); state.index++;
       state.investigated = false; state.practice = 'insert'; state.drafts = [];
-      state.feedback = this.level === 'infinito'
-        ? 'Novo atendimento: investigue os registros e insira seu veredito por SQL.'
-        : 'Novo atendimento: confira as regras e registre a decisão no painel de veredito.';
+      state.feedback = 'Novo atendimento: confira as regras e registre a decisão no rodapé.';
       const next = db.export();
       checkDatabaseSize(next);
       this.snapshot = next;

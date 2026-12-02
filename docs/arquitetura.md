@@ -58,7 +58,7 @@ O progresso e o indicador de conclusão vivem fora do SQL e são persistidos jun
 
 A recuperação do worker leva juntos os bytes do banco e um `MediumState`: índice da fila, investigação, etapa de prática, rascunhos, recursos aprendidos e recibos de vereditos confirmados. Esse estado vive no cliente, fora do SQL. Restaurar apenas os bytes de um banco médio é rejeitado, pois perderia o vínculo com a fila e a pontuação.
 
-`confirm` recebe o id do viajante esperado e o prazo do turno. No médio e no avançado, o painel envia também a decisão e o motivo. O worker verifica o prazo e o atendimento atual, substitui eventuais rascunhos do viajante, avalia a decisão e publica o registro confirmado no mesmo checkpoint. No Modo Infinito, o worker usa o rascunho escrito no terminal. Repetir o mesmo id devolve o estado existente, sem avançar nem pontuar de novo. A interface bloqueia ações fora da sessão ativa; a confirmação verifica o prazo também no worker.
+`confirm` recebe o id do viajante esperado e o prazo do turno. A barra de veredito envia também a decisão e o motivo. O worker verifica o prazo e o atendimento atual, substitui eventuais rascunhos do viajante, avalia a decisão e publica o registro confirmado no mesmo checkpoint. Repetir o mesmo id devolve o estado existente, sem avançar nem pontuar de novo. A interface bloqueia ações fora da sessão ativa; a confirmação verifica o prazo também no worker.
 
 As investigações exigem recursos indicados e resultados equivalentes aos exemplos oficiais. O SQLite compila e executa a consulta; o reconhecimento de recursos não atribui significado a comentários, strings ou identificadores entre aspas. A prática de escrita exige mudanças reais e estado final coerente. Só uma etapa de prática pode avançar por execução.
 

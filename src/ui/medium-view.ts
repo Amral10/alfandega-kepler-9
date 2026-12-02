@@ -1,33 +1,24 @@
 import type { ViewModel } from './view';
 import { escape } from './html';
 import { briefing, report } from './scenes';
-import { INFINITE_CASE_COUNT } from '../content/infinite';
 import { inspectionContent } from '../content/inspection';
 import { REASON_LABELS } from '../content/medium';
-import { canConfirmMedium, createMediumState, getPedagogicalProgress, isVerdictReason, mediumTotals, type MediumReceipt } from '../game/medium';
+import { createMediumState, getPedagogicalProgress, isVerdictReason, mediumTotals, type MediumReceipt } from '../game/medium';
 import { formatTime } from '../game/session';
 
 export function mediumPresentation(vm: ViewModel): string {
-  if (vm.mode === 'infinito') return briefing(vm, `Modo Infinito · Dia ${vm.infiniteDay!.day}`,
-    `Fiscalize ${INFINITE_CASE_COUNT} viajantes em 10 minutos. Consulte o regulamento e registre os vereditos no Terminal SQL.`,
-    '<p>Ao terminar o dia, confira o resultado e abra o próximo turno para receber novos viajantes.</p>', 'home');
   const { travelers } = inspectionContent(vm.mode, vm.infiniteDay);
-  return briefing(vm, 'Antes do turno',
-    'Confira as regras e use o Terminal SQL para investigar os registros. Na barra de Veredito, escolha um motivo e clique em Aprovar ou Recusar para atender o próximo viajante.',
-    `<p>${travelers.length} viajantes · Referência de 15/06/2186</p>
-     <p>Cada decisão correta vale 10 pontos. Cada motivo correto vale mais 5. Atenda toda a fila para concluir o nível.</p>`);
+  const endless = vm.mode === 'infinito';
+  return briefing(vm, endless ? `Modo Infinito · Dia ${vm.infiniteDay!.day}` : 'Antes do turno',
+    'Consulte as regras e investigue no Terminal SQL. Escolha um motivo no rodapé e clique em Aprovar ou Recusar para avançar.',
+    `<p>${travelers.length} viajantes · Referência de 15/06/2186</p><p>A decisão correta vale 10 pontos e o motivo correto vale mais 5.</p>`,
+    endless ? 'home' : 'levels');
 }
 
 export function mediumRegulations(vm: ViewModel): string {
   const content = inspectionContent(vm.mode, vm.infiniteDay);
-  const sqlVerdict = vm.mode === 'infinito';
   return `<section class="regulations"><h2>Regulamento</h2>
     <ol>${content.rules(vm.medium?.index ?? 0).map(rule => `<li>${escape(rule)}</li>`).join('')}</ol>
-    ${sqlVerdict ? `<details id="verdict-codes" data-keep-open><summary>Códigos de veredito</summary>
-      <p><code>aprovado</code> aceita 1 para permitir e 0 para negar.</p>
-      <dl class="reason-list">${Object.entries(REASON_LABELS)
-        .map(([code, label]) => `<div><dt><code>${code}</code></dt><dd>${escape(label)}</dd></div>`).join('')}</dl>
-    </details>` : ''}
   </section>`;
 }
 
@@ -39,24 +30,21 @@ function receiptView(receipt: MediumReceipt): string {
 }
 
 export function mediumPanel(vm: ViewModel): string {
-  if (vm.mode === 'infinito') return `<section class="mission compact-mission" aria-labelledby="titulo-investigacao">
-    <h2 id="titulo-investigacao">Como avançar</h2>
-    <p>Consulte as regras e confirme o rascunho no Terminal SQL.</p>
-  </section>`;
-  const state = vm.medium ?? createMediumState(inspectionContent(vm.mode, vm.infiniteDay).level, vm.infiniteDay);
-  const task = inspectionContent(vm.mode, vm.infiniteDay).tasks[state.index];
+  const content = inspectionContent(vm.mode, vm.infiniteDay);
+  const state = vm.medium ?? createMediumState(content.level, vm.infiniteDay);
+  const task = content.tasks[state.index];
   const progress = getPedagogicalProgress(state);
   const lastReceipt = state.receipts.at(-1);
   return `<section class="mission compact-mission" aria-labelledby="titulo-investigacao">
     <h2 id="titulo-investigacao">Como avançar</h2>
     <p>Confira as regras, consulte o banco e decida no rodapé.</p>
-    <details id="inspection-exercise" data-keep-open>
+    ${task ? `<details id="inspection-exercise" data-keep-open>
       <summary>Exercício SQL opcional${state.investigated ? ' · concluído' : ''}</summary>
       <h3>${escape(task.title)}</h3>
       <p>${escape(task.explanation)}</p>
       <p class="small muted">${escape(task.required.join(' · '))}</p>
       <p class="small muted">Domínio de SQL · ${progress.used.length}/${progress.targets.length}</p>
-    </details>
+    </details>` : ''}
     ${lastReceipt ? receiptView(lastReceipt) : ''}
   </section>`;
 }
@@ -89,29 +77,8 @@ export function inspectionVerdictPanel(vm: ViewModel): string {
   </section>`;
 }
 
-export function mediumConfirmation(vm: ViewModel): string {
-  const state = vm.medium ?? createMediumState(inspectionContent(vm.mode, vm.infiniteDay).level, vm.infiniteDay);
-  const stage = {
-    insert: 'Insira um rascunho',
-    update: 'Atualize o rascunho',
-    delete: 'Exclua o rascunho de treinamento',
-    'final-insert': 'Insira o veredito final',
-    ready: 'Revise seu veredito',
-  }[state.practice];
-  return `<section class="verdict-panel" aria-labelledby="titulo-veredito">
-    <h2 id="titulo-veredito">${stage}</h2>
-    <p class="muted small">A confirmação encerra o atendimento e exige um único rascunho.</p>
-    <div role="status">${state.drafts.length ? state.drafts.map(draft => `<p>#${draft.id} · ${draft.aprovado ? 'Aprovar' : 'Negar'} · ${escape(draft.motivo)}</p>`).join('') : '<p class="small muted">Nenhum rascunho registrado.</p>'}</div>
-    <button class="secondary" data-action="confirm-verdict" ${vm.busy || !canConfirmMedium(state) ? 'disabled' : ''}>Confirmar veredito →</button>
-    ${state.drafts.length > 1 ? '<p class="small muted">Há mais de um rascunho para este viajante.</p>' : ''}
-    ${state.receipts.length ? receiptView(state.receipts[state.receipts.length - 1]) : ''}
-  </section>`;
-}
-
-export function mediumReference(vm: ViewModel): string {
-  return `<p class="small muted">Os cadastros oficiais são somente leitura. ${vm.mode === 'infinito'
-    ? 'Escreva apenas em rascunhos do viajante atual.'
-    : 'Registre sua decisão no painel Veredito.'}</p>`;
+export function mediumReference(): string {
+  return '<p class="small muted">Cadastros oficiais em modo somente leitura. Registre sua decisão no rodapé.</p>';
 }
 
 export function mediumSummary(vm: ViewModel): string {
