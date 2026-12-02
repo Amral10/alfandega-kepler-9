@@ -207,8 +207,7 @@ details > p, details > ul { margin-top: .55rem; }
 .shift-menu { position: relative; }
 .shift-menu summary { min-height: 44px; display: flex; align-items: center; color: var(--mint); }
 .shift-menu summary::after { content: " ▾"; margin-left: .4em; }
-.shift-menu[open] { z-index: 1; }
-.desk-with-verdict .shift-menu[open] { z-index: 3; }
+.shift-menu[open] { z-index: 3; }
 .shift-menu[open] summary { border-bottom: 2px solid var(--mint); }
 .shift-options { display: grid; position: absolute; z-index: 1; top: 100%; right: 0; width: 12.5rem; padding: .35rem; background: var(--ink); border: 2px solid var(--frame); border-radius: 0 0 .7rem .7rem; }
 .shift-options button { text-align: left; }
