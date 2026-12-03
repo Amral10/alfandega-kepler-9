@@ -5,7 +5,7 @@ import { SCHEMA_SQL } from './schema';
 export const INFINITE_CASE_COUNT = 7;
 export const INFINITE_DURATION_SECONDS = 600;
 export const INFINITE_DATE = '2186-06-15';
-export interface InfiniteDay { day: number; seed: number }
+export interface InfiniteDay { day: number; seed: number; version?: 2 }
 
 const profiles = [
   ['Humana', 'Terra', 'Capitã a caminho de uma escala técnica.'],
@@ -21,6 +21,21 @@ const profiles = [
   ['Velariano', 'Vela', 'Chef convidado para uma feira gastronômica.'],
   ['Paludiano', 'Encélado', 'Comerciante a caminho de uma exposição.'],
 ] as const;
+const alternateStories = [
+  ['Capitã convocada para rebocar uma sonda avariada.', 'Capitã em rota de treinamento com uma tripulação nova.'],
+  ['Engenheira a caminho de uma vistoria nas docas.', 'Engenheira convidada para testar um elevador orbital.'],
+  ['Cartógrafa encarregada de mapear crateras recentes.', 'Cartógrafa a caminho de uma oficina de navegação.'],
+  ['Médico em visita a uma clínica de fronteira.', 'Médico convidado para treinar uma equipe de resgate.'],
+  ['Piloto a caminho de uma prova de navegação.', 'Piloto contratado para transportar equipamento de mergulho.'],
+  ['Mensageira com convites para uma cerimônia local.', 'Mensageira encarregada de entregar um diário de bordo.'],
+  ['Mineralogista a caminho de uma escavação.', 'Mineralogista convidado para catalogar uma coleção de meteoritos.'],
+  ['Músico a caminho de uma gravação na colônia.', 'Músico convidado para dar aulas numa escola orbital.'],
+  ['Botânica convidada para catalogar plantas de uma cúpula.', 'Botânica a caminho de uma feira de mudas.'],
+  ['Autômato enviado para calibrar um guindaste.', 'Autômato convidado para uma demonstração de robótica.'],
+  ['Chef a caminho de um concurso culinário.', 'Chef convidado para montar o cardápio de uma estação.'],
+  ['Comerciante a caminho de um leilão de antiguidades.', 'Comerciante em busca de fornecedores de componentes.'],
+] as const;
+
 const destinations = [
   ['Io', 'Febre de Íon'],
   ['Titã', 'Síndrome Nebular'],
@@ -28,11 +43,34 @@ const destinations = [
   ['Ganímedes', 'Febre de Íon'],
   ['Marte', 'Síndrome Nebular'],
 ] as const;
+const expandedDestinations = [
+  ...destinations,
+  ['Fobos', 'Névoa Prismática'],
+  ['Tritão', 'Febre de Íon'],
+  ['Reia', 'Síndrome Nebular'],
+  ['Dione', 'Mal Estelar'],
+  ['Oberon', 'Névoa Prismática'],
+  ['Ariel', 'Resfriado de Plasma'],
+  ['Hígia', 'Mal Estelar'],
+] as const;
+const additionalExams = new Map([
+  ['Io', 'Névoa Prismática'], ['Titã', 'Mal Estelar'],
+  ['Tritão', 'Resfriado de Plasma'], ['Oberon', 'Síndrome Nebular'],
+]);
 const firstNames = ['Ari', 'Bela', 'Dari', 'Eli', 'Iara', 'Kavi', 'Lumi', 'Maia', 'Neri', 'Ori', 'Riva', 'Soli', 'Tavi', 'Zuri'];
 const lastNames = ['Avel', 'Doran', 'Hale', 'Kess', 'Lys', 'Miro', 'Nox', 'Ori', 'Renn', 'Sol', 'Tal', 'Venn', 'Yun', 'Zale'];
+const expandedFirstNames = [...firstNames, 'Ayla', 'Cael', 'Eron', 'Íris', 'Juno', 'Lina', 'Miro', 'Nara', 'Ravi', 'Téo'];
+const expandedLastNames = [...lastNames, 'Aru', 'Bex', 'Cairn', 'Dray', 'Kael', 'Luar', 'Maren', 'Olan', 'Vox', 'Wren'];
+const validities = [INFINITE_DATE, '2186-07-16', '2187-02-08'];
+const expandedValidities = [...validities, '2186-06-16', '2186-06-30', '2186-09-23', '2187-01-05'];
+const irregularRoutes = [
+  ['Ceres', 'Vesta', 'Calisto'],
+  ['Marte', 'Europa', 'Io', 'Marte'],
+  ['Vela', 'Hígia', 'Dione', 'Reia'],
+  ['Oberon', 'Ariel', 'Tritão', 'Ariel', 'Oberon'],
+] as const;
 const failures = ['identidade', 'visto', 'biologia', 'exame', 'historico'] as const;
 const expired = '2186-06-14';
-const validities = [INFINITE_DATE, '2186-07-16', '2187-02-08'];
 
 interface InfiniteCase extends Traveler {
   portrait: string;
@@ -59,15 +97,21 @@ function dayCases(day: InfiniteDay): InfiniteCase[] {
   }
   const reasons = shuffle<VerdictReason>([...shuffle(failures).slice(0, 3), 'regular', 'regular', 'regular', 'regular']);
   const portraits = shuffle(profiles.map((_, index) => index));
-  const names = shuffle(firstNames);
+  const expanded = day.version === 2;
+  const names = shuffle(expanded ? expandedFirstNames : firstNames);
+  const surnames = expanded ? expandedLastNames : lastNames;
+  const routes = expanded ? expandedDestinations : destinations;
+  const dates = expanded ? expandedValidities : validities;
   return reasons.map((reason, index) => {
     const portrait = portraits[index];
     const [especie, origem, historia] = profiles[portrait];
-    const [destino, disease] = destinations[random(destinations.length)];
+    const [destino, disease] = routes[random(routes.length)];
+    const stories = [historia, ...alternateStories[portrait]];
     return {
-      id: index + 1, nome: `${names[index]} ${lastNames[random(lastNames.length)]}`, especie, origem, destino, historia,
-      portrait: `infinito-${portrait + 1}`, reason, variant: random(3), disease,
-      validity: validities[random(validities.length)], extraRecord: random(2) === 1,
+      id: index + 1, nome: `${names[index]} ${surnames[random(surnames.length)]}`, especie, origem, destino,
+      historia: expanded ? stories[random(stories.length)] : historia,
+      portrait: `infinito-${portrait + 1}`, reason, variant: random(expanded && (reason === 'exame' || reason === 'historico') ? 4 : 3), disease,
+      validity: dates[random(dates.length)], extraRecord: random(2) === 1,
     };
   });
 }
@@ -79,8 +123,16 @@ export function infiniteTravelers(day: InfiniteDay): (Traveler & { portrait: str
 
 export function seedInfinite(db: Database, day: InfiniteDay): void {
   db.run(SCHEMA_SQL);
-  destinations.forEach(([destino, disease], index) =>
+  const expanded = day.version === 2;
+  const routes = expanded ? expandedDestinations : destinations;
+  routes.forEach(([destino, disease], index) =>
     db.run("INSERT INTO restricoes VALUES (?, ?, 'exame', ?)", [index + 1, destino, disease]));
+  if (expanded) {
+    let id = routes.length;
+    for (const [destino, disease] of additionalExams) {
+      db.run("INSERT INTO restricoes VALUES (?, ?, 'exame', ?)", [++id, destino, disease]);
+    }
+  }
   for (const t of dayCases(day)) {
     const offset = t.id * 10;
     db.run('INSERT INTO viajantes VALUES (?, ?, ?, ?, ?, ?)', [t.id, t.nome, t.especie, t.origem, t.destino, t.historia]);
@@ -100,13 +152,22 @@ export function seedInfinite(db: Database, day: InfiniteDay): void {
         t.reason === 'biologia' && t.variant === 0 ? 0 : 1,
         t.reason === 'biologia' && t.variant === 1 ? '2186-06-16' : expired]);
     }
+    const futureExam = t.reason === 'exame' && t.variant === 3;
     if (t.reason !== 'exame' || t.variant !== 2) {
       db.run('INSERT INTO exames VALUES (?, ?, ?, ?, ?, ?)', [offset, t.id, t.disease,
-        t.reason === 'exame' && t.variant === 0 ? 'positivo' : 'negativo', expired,
-        t.reason === 'exame' && t.variant === 1 ? expired : t.validity]);
+        t.reason === 'exame' && t.variant === 0 ? 'positivo' : 'negativo',
+        futureExam ? '2186-06-16' : expired,
+        t.reason === 'exame' && t.variant === 1 ? expired : futureExam ? '2186-06-30' : t.validity]);
     }
+    const extraExam = expanded ? additionalExams.get(t.destino) : undefined;
+    if (extraExam) {
+      db.run('INSERT INTO exames VALUES (?, ?, ?, ?, ?, ?)', [
+        offset + 1, t.id, extraExam, 'negativo', expired, t.validity,
+      ]);
+    }
+    const irregularRoute = expanded ? irregularRoutes[t.variant] : ['Ceres', 'Vesta', 'Calisto', ...(t.variant ? ['Vesta'] : [])];
     const travel = t.reason === 'historico'
-      ? ['Ceres', 'Vesta', 'Calisto', ...(t.variant ? ['Vesta'] : [])]
+      ? irregularRoute
       : t.variant === 0 ? [] : [t.origem, t.destino, ...(t.variant === 2 ? [t.origem] : [])];
     travel.forEach((destino, index) =>
       db.run('INSERT INTO viagens VALUES (?, ?, ?, ?)', [offset + index, t.id, destino, '2186-06-10']));

@@ -41,7 +41,8 @@ export function decodeBytes(value:string):Uint8Array {
 }
 function validateInspection(value:unknown,mode:BankMode):void {
  assert(object(value)&&value.level===mode);
- if(mode==='infinito')assert(object(value.day)&&integer(value.day.day,1)&&integer(value.day.seed,0,0xffffffff));
+ if(mode==='infinito')assert(object(value.day)&&integer(value.day.day,1)&&integer(value.day.seed,0,0xffffffff)
+  &&(value.day.version===undefined||value.day.version===2));
  else assert(value.day===undefined);
  const travelers=inspectionContent(mode,(value as unknown as MediumState).day).travelers;
  assert(integer(value.index,0,travelers.length)&&typeof value.investigated==='boolean'&&['insert','update','delete','final-insert','ready'].includes(String(value.practice))&&text(value.feedback,2000));

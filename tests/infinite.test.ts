@@ -18,8 +18,10 @@ before(async () => { SQL = await initSqlJs({ locateFile: () => fileURLToPath(imp
 test('gera sete viajantes, quatro regulares e três tipos distintos de irregularidade por dia', () => {
   const seenReasons = new Set();
   const seenPortraits = new Set();
-  for (let day = 1; day <= 16; day++) {
-    const config = { day, seed: day * 2131 };
+  const seenStories = new Set();
+  const seenDestinations = new Set();
+  for (let day = 1; day <= 64; day++) {
+    const config = { day, seed: day * 2131, version: 2 as const };
     const roster = infiniteTravelers(config);
     assert.deepEqual(roster, infiniteTravelers(config));
     assert.notDeepEqual(roster, infiniteTravelers({ ...config, day: day + 1 }));
@@ -29,6 +31,8 @@ test('gera sete viajantes, quatro regulares e três tipos distintos de irregular
     const engine = new SqlEngine(SQL, undefined, 'infinito', createMediumState('infinito', config));
     for (const traveler of roster) {
       seenPortraits.add(traveler.portrait);
+      seenStories.add(traveler.historia);
+      seenDestinations.add(traveler.destino);
       assert.ok(existsSync(new URL(`../public/arte/${traveler.portrait}.webp`, import.meta.url)));
       engine.confirm(traveler.id, 601000, 2000, { approved: true, reason: 'regular' });
     }
@@ -41,10 +45,12 @@ test('gera sete viajantes, quatro regulares e três tipos distintos de irregular
   }
   assert.equal(seenReasons.size, 5);
   assert.equal(seenPortraits.size, 12);
+  assert.equal(seenStories.size, 36);
+  assert.equal(seenDestinations.size, 12);
 });
 
 test('o dia usa dez minutos, protege registros e salva separado da campanha', () => {
-  const config = { day: 2, seed: 891 };
+  const config = { day: 2, seed: 891, version: 2 as const };
   const engine = new SqlEngine(SQL, undefined, 'infinito', createMediumState('infinito', config));
   const campaign = newCampaign();
   const session = new Session(durationFor('infinito'));
@@ -80,7 +86,7 @@ test('o dia usa dez minutos, protege registros e salva separado da campanha', ()
   assert.equal(restored.exportMediumState()!.drafts.length, 1);
   assert.deepEqual(restored.execute('SELECT nome FROM viajantes ORDER BY id').tables,
     engine.execute('SELECT nome FROM viajantes ORDER BY id').tables);
-  assert.throws(() => new SqlEngine(SQL, cp.bytes, cp.mode, { ...cp.medium!, day: { day: 2, seed: 892 } }), /incompatíveis/);
+  assert.throws(() => new SqlEngine(SQL, cp.bytes, cp.mode, { ...cp.medium!, day: { ...config, seed: 892 } }), /incompatíveis/);
   assert.equal(Session.restore(load.data.game.session).remaining(31000), 570);
   assert.equal(session.tick(601000), true);
   recordLevel(campaign, 'infinito', session, tutorial, restored.exportMediumState());

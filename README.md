@@ -53,7 +53,7 @@ Use **Ctrl + Enter** ou **⌘ + Enter** no editor para executar. Na demonstraç�
 
 ## Modo Infinito
 
-Abra **Modo Infinito** no menu principal para jogar fora da campanha. Cada dia tem **sete viajantes** e **dez minutos**, contados a partir da abertura do posto. A fila é embaralhada e contém quatro casos regulares e três irregulares de categorias distintas. Documentos, vistos, análises, exames e histórico variam entre os dias. Cada fila usa sete retratos diferentes, sorteados entre doze ilustrações.
+Abra **Modo Infinito** no menu principal para jogar fora da campanha. Cada dia tem **sete viajantes** e **dez minutos**, contados a partir da abertura do posto. A fila é embaralhada e contém quatro casos regulares e três irregulares de categorias distintas. Cada fila usa sete retratos diferentes, sorteados entre doze ilustrações. O gerador combina 24 nomes, 24 sobrenomes, 36 histórias e 12 destinos. Quatro destinos exigem dois exames. Documentos, vistos, análises, exames e histórico variam entre os dias.
 
 Consulte as evidências no Terminal SQL. Na barra **Veredito**, escolha o motivo e clique em **Aprovar** ou **Recusar** para avançar. O dia termina quando todos os vereditos forem confirmados, quando o tempo acabar ou quando você encerrar o turno. O resumo mostra acertos, erros e pendências. **Iniciar dia seguinte** abre um novo banco, com nova fila e cronômetro completo. O Modo Infinito salva o dia e o banco em uma chave separada neste navegador. Ao recarregar durante o turno, a fila permanece a mesma e o relógio continua correndo.
 

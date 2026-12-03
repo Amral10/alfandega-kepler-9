@@ -28,6 +28,8 @@ const infiniteProfiles: [string, string][] = [
   ['bolsa', 'Reservei uma mesa na exposição comercial.'],
 ];
 const greetings = ['Bom turno, fiscal.', 'Olá! Posso me aproximar?', 'Boa chegada à estação.'];
+const expandedGreetings = [...greetings, 'Com licença, fiscal.', 'Saudações da tripulação.', 'Olá, meus dados estão à disposição.'];
+const accessories = ['amostra', 'bolsa', 'capacete', 'carga', 'mala', 'mapa'];
 const lights = ['mint', 'amber', 'lilac'] as const;
 
 export function presentTraveler(traveler: Traveler & { portrait?: string }, day?: InfiniteDay) {
@@ -35,12 +37,14 @@ export function presentTraveler(traveler: Traveler & { portrait?: string }, day?
   const index = traveler.portrait?.startsWith('infinito-') ? Number(traveler.portrait.slice(9)) - 1 : -1;
   const profile = infiniteProfiles[index];
   const variation = day ? (day.seed + traveler.id + day.day) % lights.length : traveler.id % lights.length;
+  const expanded = day?.version === 2;
+  const presentation = day ? (day.seed ^ Math.imul(day.day + traveler.id, 2654435761)) >>> 0 : 0;
   return {
     portrait: traveler.portrait ?? portrait,
-    accessory: profile ? variation === 0 ? 'mala' : profile[0] : accessory,
+    accessory: expanded ? accessories[presentation % accessories.length] : profile ? variation === 0 ? 'mala' : profile[0] : accessory,
     light: lights[variation],
-    greeting: greetings[variation],
-    purpose: profile?.[1] ?? purpose,
+    greeting: expanded ? expandedGreetings[(presentation >>> 8) % expandedGreetings.length] : greetings[variation],
+    purpose: expanded ? traveler.historia : profile?.[1] ?? purpose,
     route: `Embarquei em ${traveler.origem}. Daqui eu sigo para ${traveler.destino}.`,
   };
 }

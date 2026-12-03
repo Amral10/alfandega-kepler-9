@@ -136,7 +136,7 @@ async function initialize():Promise<void> {
 }
 
 function prepareInfinite(day: number): void {
-  vm.infiniteDay = { day, seed: crypto.getRandomValues(new Uint32Array(1))[0] };
+  vm.infiniteDay = { day, seed: crypto.getRandomValues(new Uint32Array(1))[0], version: 2 };
   prepare('infinito');
 }
 
