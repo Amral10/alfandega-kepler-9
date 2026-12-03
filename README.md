@@ -2,6 +2,8 @@
 
 Jogo educativo de SQL no navegador, ambientado em um posto de fiscalização espacial. **Versão 1.0.0 — cinco etapas implementadas:** tutorial fácil, fiscalização média e avançada, campanha, salvamento local e distribuição estática.
 
+se quiser um jogo sem sql, acesse o repositorio `https://github.com/amral10/kepler-9` ou o site kepler-09.vercel.app
+
 ## Executar
 
 Requisitos: Node.js 20.19 ou superior e npm. A instalação inicial precisa de acesso ao registro npm.
